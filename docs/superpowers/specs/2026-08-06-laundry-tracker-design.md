@@ -34,6 +34,13 @@ laundry_categories
   nama_kategori TEXT NOT NULL
   -- seed: "Baju", "Celana", "Jaket", "Lainnya"
 
+laundry_wardrobe                    -- katalog baju reusable, CRUD sendiri
+  id INTEGER PRIMARY KEY AUTOINCREMENT
+  nama_baju TEXT NOT NULL
+  category_id INTEGER NOT NULL REFERENCES laundry_categories(id)
+  foto_uri TEXT
+  created_at TEXT NOT NULL
+
 laundry_orders
   id INTEGER PRIMARY KEY AUTOINCREMENT
   nama_tempat TEXT NOT NULL
@@ -46,14 +53,24 @@ laundry_orders
   notification_id TEXT             -- id notif expo-notifications aktif, buat cancel
   created_at TEXT NOT NULL
 
-laundry_items
+laundry_items                       -- baju yg disertakan dalam SATU order
   id INTEGER PRIMARY KEY AUTOINCREMENT
   order_id INTEGER NOT NULL REFERENCES laundry_orders(id) ON DELETE CASCADE
-  category_id INTEGER NOT NULL REFERENCES laundry_categories(id)
-  nama_baju TEXT NOT NULL
-  foto_uri TEXT
+  wardrobe_id INTEGER REFERENCES laundry_wardrobe(id) ON DELETE SET NULL
+  nama_baju TEXT NOT NULL             -- snapshot dari wardrobe saat dipilih
+  category_id INTEGER NOT NULL REFERENCES laundry_categories(id)  -- snapshot
+  foto_uri TEXT                        -- snapshot
   status_pengambilan TEXT NOT NULL DEFAULT 'belum_dicek' -- 'belum_dicek' | 'ada' | 'hilang'
 ```
+
+**Kenapa snapshot, bukan live-join ke wardrobe:** kalau `laundry_items` cuma
+nyimpen `wardrobe_id` dan selalu JOIN buat tampilkan nama/foto/kategori, maka
+edit atau hapus baju di katalog akan diam-diam mengubah riwayat order lama
+(termasuk Riwayat Barang Hilang). Jadi `nama_baju`/`category_id`/`foto_uri`
+disalin ke `laundry_items` saat baju dipilih untuk suatu order — riwayat tetap
+akurat meski katalog berubah belakangan. `wardrobe_id` tetap disimpan
+(nullable, `SET NULL` kalau entri katalog dihapus) hanya untuk keperluan
+"baju ini sudah pernah dipakai di order lain" kalau dibutuhkan nanti.
 
 `nama_tempat` tetap text field polos (bukan tabel terpisah) — grouping "per
 tempat" di layar Laporan/Riwayat dilakukan dengan match string
@@ -78,22 +95,37 @@ app/
     [id].tsx                        → Detail order: info, ubah status, checklist,
                                         list baju, tombol edit/hapus order
     [id]/edit.tsx                    → Edit order (reuse form component dgn new.tsx)
-    [id]/item/new.tsx                 → Tambah baju ke order
-    [id]/item/[itemId].tsx             → Edit baju
+    [id]/item/pilih.tsx               → Pilih baju dari katalog (multi-select) buat
+                                          dimasukkan ke order ini, + tombol "Tambah
+                                          baju baru" (inline quick-add ke katalog)
+    [id]/item/[itemId].tsx             → Edit baju di dalam order ini (snapshot),
+                                          atau keluarkan dari order
+  baju/
+    index.tsx                        → Kelola Baju: list katalog, CRUD (nama,
+                                          kategori dropdown, foto). Diakses lewat
+                                          tombol di tab Kategori.
+    new.tsx / [id].tsx                → Form tambah/edit baju katalog
   tempat/[nama].tsx                  → Riwayat per tempat laundry
   barang-hilang.tsx                    → Semua baju status 'hilang' lintas order
 ```
 
 Layar-layar di luar `(tabs)/` adalah stack screen, diakses lewat navigasi
-dari dalam tab (bukan tab sendiri), sesuai request.
+dari dalam tab (bukan tab sendiri) — tab tetap 4 sesuai request awal (Home,
+Laporan, Kategori, Pengaturan). "Kelola Baju" diletakkan sebagai tombol/entry
+di dalam tab Kategori (bukan tab ke-5), karena sama-sama data master.
 
 ## Modul Kode (isolasi tanggung jawab)
 
 - `db/schema.ts` — migration + seed
-- `db/orders.ts`, `db/items.ts`, `db/categories.ts` — query functions per tabel;
-  layar tidak pernah panggil SQLite langsung, selalu lewat modul ini
+- `db/orders.ts`, `db/items.ts`, `db/categories.ts`, `db/wardrobe.ts` — query
+  functions per tabel; layar tidak pernah panggil SQLite langsung, selalu
+  lewat modul ini
 - `lib/photos.ts` — `pickAndSavePhoto()`: kamera/galeri → copy ke
-  document directory → return path lokal; `deletePhoto(uri)` saat item/order dihapus
+  document directory → return path lokal; `deletePhoto(uri)` dipanggil saat
+  entri katalog baju atau order dihapus (ponytail: tidak melacak
+  apakah file foto masih dipakai baris lain sebelum dihapus — untuk app
+  personal ini risiko rendah; kalau nanti thumbnail sempat hilang gara-gara
+  file kepakai di >1 tempat, baru tambahkan reference counting)
 - `lib/notifications.ts`:
   - `scheduleForOrder(order)` — cancel `notification_id` lama (kalau ada), lalu
     kalau `tanggal_selesai` ada & status bukan `sudah_diambil`, jadwalkan notif
@@ -108,17 +140,31 @@ dari dalam tab (bukan tab sendiri), sesuai request.
 
 ## Interaksi Kunci
 
+**Tambah baju ke order:** dari Detail Order → "Pilih Baju" → list katalog
+(`laundry_wardrobe`, search + filter kategori, checkbox multi-select) →
+tombol "+ Tambah Baju Baru" buka form cepat (nama, kategori dropdown dengan
+opsi "+ Tambah kategori baru", foto kamera/galeri) yang insert ke
+`laundry_wardrobe` lalu auto-check → tombol Konfirmasi insert baris
+`laundry_items` (snapshot nama/kategori/foto) untuk tiap baju terpilih.
+
+**Kelola Baju (katalog):** CRUD independen di luar konteks order — tambah,
+edit (nama/kategori/foto), hapus. Menghapus entri katalog tidak mengubah
+riwayat order yang sudah menyertakan baju itu (karena snapshot), hanya
+melepas `wardrobe_id` (`SET NULL`) dan baju itu tidak lagi muncul di daftar
+pilihan untuk order baru.
+
+**Hapus kategori:** kalau masih dipakai `laundry_wardrobe` atau
+`laundry_items`, baris itu di-reassign ke kategori "Lainnya" — sama seperti
+sebelumnya, sekarang berlaku juga untuk katalog.
+
 **Ubah status ke "Sudah Diambil":** buka modal checklist semua baju di order
 itu (default semua tercentang). Simpan → baju yang dicentang jadi `ada`, yang
 tidak dicentang jadi `hilang`. Order.status jadi `sudah_diambil`, notifikasi
 terkait di-cancel.
 
-**Hapus order:** hapus semua `laundry_items` (cascade di level DB), hapus
-semua file foto terkait (item + struk), cancel notifikasi.
-
-**Hapus kategori:** kalau masih dipakai item, item-item itu di-reassign ke
-kategori "Lainnya" (dicari by nama, atau di-seed dengan id tetap yang tidak
-boleh dihapus dari UI).
+**Hapus order:** hapus semua `laundry_items` milik order itu (cascade di
+level DB) — ini hanya melepas baju dari order, katalog `laundry_wardrobe`
+tidak ikut terhapus. Hapus file foto struk. Cancel notifikasi.
 
 **Laporan:** filter Mingguan/Bulanan/Tahunan berdasarkan `tanggal_mulai`.
 Breakdown chart: Mingguan → per hari (7 bar), Bulanan → per minggu dalam
