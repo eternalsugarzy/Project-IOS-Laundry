@@ -1,0 +1,95 @@
+// db/items.ts
+import { db } from './client';
+
+export type PickupStatus = 'belum_dicek' | 'ada' | 'hilang';
+
+export interface OrderItem {
+  id: number;
+  order_id: number;
+  wardrobe_id: number | null;
+  nama_baju: string;
+  category_id: number;
+  nama_kategori: string;
+  foto_uri: string | null;
+  status_pengambilan: PickupStatus;
+}
+
+export interface ItemEditInput {
+  nama_baju: string;
+  category_id: number;
+  foto_uri: string | null;
+}
+
+export interface LostItem {
+  id: number;
+  nama_baju: string;
+  nama_kategori: string;
+  foto_uri: string | null;
+  tanggal_mulai: string;
+  nama_tempat: string;
+}
+
+const SELECT = `
+  SELECT i.*, c.nama_kategori as nama_kategori
+  FROM laundry_items i
+  JOIN laundry_categories c ON c.id = i.category_id
+`;
+
+export function getItemsByOrder(orderId: number): OrderItem[] {
+  return db.getAllSync<OrderItem>(`${SELECT} WHERE i.order_id = ? ORDER BY i.id`, [orderId]);
+}
+
+export function getItemById(id: number): OrderItem | null {
+  return db.getFirstSync<OrderItem>(`${SELECT} WHERE i.id = ?`, [id]);
+}
+
+export function addItemsToOrder(orderId: number, wardrobeIds: number[]): void {
+  for (const wardrobeId of wardrobeIds) {
+    const wardrobe = db.getFirstSync<{ nama_baju: string; category_id: number; foto_uri: string | null }>(
+      'SELECT nama_baju, category_id, foto_uri FROM laundry_wardrobe WHERE id = ?',
+      [wardrobeId]
+    );
+    if (!wardrobe) continue;
+    db.runSync(
+      `INSERT INTO laundry_items (order_id, wardrobe_id, nama_baju, category_id, foto_uri, status_pengambilan)
+       VALUES (?, ?, ?, ?, ?, 'belum_dicek')`,
+      [orderId, wardrobeId, wardrobe.nama_baju, wardrobe.category_id, wardrobe.foto_uri]
+    );
+  }
+}
+
+export function updateItem(id: number, input: ItemEditInput): void {
+  db.runSync('UPDATE laundry_items SET nama_baju = ?, category_id = ?, foto_uri = ? WHERE id = ?', [
+    input.nama_baju,
+    input.category_id,
+    input.foto_uri,
+    id,
+  ]);
+}
+
+export function removeItemFromOrder(id: number): void {
+  // foto_uri sengaja TIDAK dihapus di sini: path yang sama masih mungkin
+  // dipakai laundry_wardrobe atau order lain yang snapshot baju yang sama.
+  db.runSync('DELETE FROM laundry_items WHERE id = ?', [id]);
+}
+
+export function setPickupResult(orderId: number, keptItemIds: number[]): void {
+  const items = getItemsByOrder(orderId);
+  for (const item of items) {
+    const status: PickupStatus = keptItemIds.includes(item.id) ? 'ada' : 'hilang';
+    db.runSync('UPDATE laundry_items SET status_pengambilan = ? WHERE id = ?', [status, item.id]);
+  }
+}
+
+export function getAllLostItems(): LostItem[] {
+  return db.getAllSync<LostItem>(`
+    SELECT i.id, i.nama_baju, c.nama_kategori as nama_kategori, i.foto_uri,
+           o.tanggal_mulai, p.nama_tempat as nama_tempat
+    FROM laundry_items i
+    JOIN laundry_categories c ON c.id = i.category_id
+    JOIN laundry_orders o ON o.id = i.order_id
+    JOIN laundry_places p ON p.id = o.place_id
+    WHERE i.status_pengambilan = 'hilang'
+    ORDER BY o.tanggal_mulai DESC
+  `);
+}
