@@ -41,7 +41,7 @@ export default function TabLayout() {
         listeners={{
           tabPress: (e) => {
             e.preventDefault();
-            router.push('/order/pilih-tempat' as any);
+            router.push('/order/pilih-tempat');
           },
         }}
       />
