@@ -1,32 +1,63 @@
 import { useCallback, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Alert, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  TextInput,
+  Modal,
+  Alert,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius } from '../../constants/theme';
 import { getAllCategories, createCategory, updateCategory, deleteCategory, Category } from '../../db/categories';
+import { EmptyState } from '../../components/EmptyState';
 
 export default function KategoriScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [inputName, setInputName] = useState('');
 
   const load = useCallback(() => setCategories(getAllCategories()), []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  function handleAdd() {
-    Alert.prompt('Kategori Baru', 'Nama kategori', (text) => {
-      const nama = text?.trim();
-      if (!nama) return;
-      createCategory(nama);
-      load();
-    });
+  function handleOpenAdd() {
+    setEditingCategory(null);
+    setInputName('');
+    setModalVisible(true);
   }
 
-  function handleEdit(category: Category) {
-    Alert.prompt('Ubah Kategori', 'Nama kategori', (text) => {
-      const nama = text?.trim();
-      if (!nama) return;
-      updateCategory(category.id, nama);
+  function handleOpenEdit(category: Category) {
+    setEditingCategory(category);
+    setInputName(category.nama_kategori);
+    setModalVisible(true);
+  }
+
+  function handleSave() {
+    const nama = inputName.trim();
+    if (!nama) {
+      Alert.alert('Perhatian', 'Nama kategori tidak boleh kosong.');
+      return;
+    }
+
+    try {
+      if (editingCategory) {
+        updateCategory(editingCategory.id, nama);
+      } else {
+        createCategory(nama);
+      }
+      setModalVisible(false);
+      setInputName('');
+      setEditingCategory(null);
       load();
-    }, 'plain-text', category.nama_kategori);
+    } catch (err) {
+      Alert.alert('Gagal', (err as Error).message);
+    }
   }
 
   function handleDelete(category: Category) {
@@ -53,50 +84,178 @@ export default function KategoriScreen() {
         data={categories}
         keyExtractor={(c) => String(c.id)}
         contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          <EmptyState
+            icon="pricetag-outline"
+            title="Belum ada kategori"
+            subtitle="Tambahkan kategori baju pertama Anda."
+          />
+        }
         renderItem={({ item }) => (
           <View style={styles.row}>
+            <View style={styles.iconBadge}>
+              <Ionicons name="pricetag-outline" size={18} color={colors.accent} />
+            </View>
             <Text style={styles.rowText}>{item.nama_kategori}</Text>
             <View style={styles.actions}>
-              <TouchableOpacity onPress={() => handleEdit(item)}>
+              <TouchableOpacity onPress={() => handleOpenEdit(item)} style={styles.actionBtn}>
                 <Ionicons name="pencil-outline" size={18} color={colors.subtext} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => handleDelete(item)}>
-                <Ionicons name="trash-outline" size={18} color={colors.danger} />
-              </TouchableOpacity>
+              {item.nama_kategori !== 'Lainnya' && (
+                <TouchableOpacity onPress={() => handleDelete(item)} style={styles.actionBtn}>
+                  <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         )}
       />
-      <TouchableOpacity style={styles.addButton} onPress={handleAdd}>
+
+      <TouchableOpacity style={styles.addButton} onPress={handleOpenAdd}>
         <Ionicons name="add" size={20} color="#FFFFFF" />
         <Text style={styles.addButtonText}>Tambah Kategori</Text>
       </TouchableOpacity>
+
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalOverlay}
+        >
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {editingCategory ? 'Ubah Nama Kategori' : 'Tambah Kategori Baru'}
+              </Text>
+              <TouchableOpacity onPress={() => setModalVisible(false)}>
+                <Ionicons name="close" size={22} color={colors.subtext} />
+              </TouchableOpacity>
+            </View>
+
+            <TextInput
+              style={styles.modalInput}
+              placeholder="Contoh: Kaos, Celana, Jaket"
+              placeholderTextColor={colors.subtext}
+              value={inputName}
+              onChangeText={setInputName}
+              autoFocus
+            />
+
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={styles.modalBtnCancel}
+                onPress={() => setModalVisible(false)}
+              >
+                <Text style={styles.modalBtnCancelText}>Batal</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.modalBtnSave}
+                onPress={handleSave}
+              >
+                <Text style={styles.modalBtnSaveText}>Simpan</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
-  list: { gap: spacing.sm },
+  list: { gap: spacing.sm, paddingBottom: 80 },
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  rowText: { fontSize: 16, color: colors.text },
-  actions: { flexDirection: 'row', gap: spacing.md },
+  iconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#E6F4FE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  rowText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
+  actions: { flexDirection: 'row', gap: spacing.xs },
+  actionBtn: { padding: 8 },
   addButton: {
+    position: 'absolute',
+    bottom: spacing.lg,
+    left: spacing.md,
+    right: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
     backgroundColor: colors.accent,
     borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    marginTop: spacing.md,
+    paddingVertical: 14,
+    shadowColor: colors.accent,
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
   },
-  addButtonText: { color: '#FFFFFF', fontWeight: '600' },
+  addButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  modalContent: {
+    width: '100%',
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  modalInput: {
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: colors.text,
+    marginBottom: spacing.lg,
+  },
+  modalButtons: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+  modalBtnCancel: {
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
+  },
+  modalBtnCancelText: { fontSize: 14, fontWeight: '600', color: colors.subtext },
+  modalBtnSave: {
+    paddingVertical: 10,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  modalBtnSaveText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
 });
