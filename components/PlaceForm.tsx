@@ -1,10 +1,19 @@
 // components/PlaceForm.tsx
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, ScrollView } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Image,
+  StyleSheet,
+  ScrollView,
+  Alert,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing } from '../constants/theme';
 import { PlaceInput } from '../db/places';
-import { promptAndPickPhoto } from '../lib/photos';
+import { promptAndPickPhoto, deletePhoto } from '../lib/photos';
 
 export function PlaceForm({
   initial,
@@ -23,13 +32,36 @@ export function PlaceForm({
 
   async function handlePickPhoto() {
     const uri = await promptAndPickPhoto();
-    if (uri) setFotoUri(uri);
+    if (uri) {
+      setFotoUri(uri);
+    }
+  }
+
+  function handleRemovePhoto() {
+    Alert.alert('Hapus Foto', 'Hapus foto tempat laundry ini?', [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Hapus',
+        style: 'destructive',
+        onPress: async () => {
+          if (fotoUri && fotoUri !== initial?.foto_uri) {
+            await deletePhoto(fotoUri);
+          }
+          setFotoUri(null);
+        },
+      },
+    ]);
   }
 
   function handleSubmit() {
-    if (!nama.trim()) return;
+    const trimmed = nama.trim();
+    if (!trimmed) {
+      Alert.alert('Perhatian', 'Nama tempat laundry tidak boleh kosong.');
+      return;
+    }
+
     onSubmit({
-      nama_tempat: nama.trim(),
+      nama_tempat: trimmed,
       alamat: alamat.trim() || null,
       jam_buka: jamBuka.trim() || null,
       jam_tutup: jamTutup.trim() || null,
@@ -38,37 +70,92 @@ export function PlaceForm({
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.label}>Nama Tempat</Text>
-      <TextInput style={styles.input} value={nama} onChangeText={setNama} placeholder="MCR Laundry" />
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {/* Nama Tempat */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Nama Tempat Laundry</Text>
+        <TextInput
+          style={styles.input}
+          value={nama}
+          onChangeText={setNama}
+          placeholder="Contoh: Fresh Laundry, Clean & Speed"
+          placeholderTextColor={colors.subtext}
+        />
+      </View>
 
-      <Text style={styles.label}>Alamat (opsional)</Text>
-      <TextInput style={styles.input} value={alamat} onChangeText={setAlamat} placeholder="Jl. Contoh No. 1" />
+      {/* Alamat */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Alamat / Lokasi (Opsional)</Text>
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          value={alamat}
+          onChangeText={setAlamat}
+          placeholder="Contoh: Jl. Kaliurang KM 5 No. 12"
+          placeholderTextColor={colors.subtext}
+          multiline
+          numberOfLines={2}
+        />
+      </View>
 
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Text style={styles.label}>Jam Buka</Text>
-          <TextInput style={styles.input} value={jamBuka} onChangeText={setJamBuka} placeholder="08:00" />
-        </View>
-        <View style={styles.half}>
-          <Text style={styles.label}>Jam Tutup</Text>
-          <TextInput style={styles.input} value={jamTutup} onChangeText={setJamTutup} placeholder="20:00" />
+      {/* Jam Operasional */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Jam Operasional (Opsional)</Text>
+        <View style={styles.row}>
+          <View style={styles.half}>
+            <TextInput
+              style={styles.input}
+              value={jamBuka}
+              onChangeText={setJamBuka}
+              placeholder="Buka: 08:00"
+              placeholderTextColor={colors.subtext}
+            />
+          </View>
+          <View style={styles.half}>
+            <TextInput
+              style={styles.input}
+              value={jamTutup}
+              onChangeText={setJamTutup}
+              placeholder="Tutup: 21:00"
+              placeholderTextColor={colors.subtext}
+            />
+          </View>
         </View>
       </View>
 
-      <Text style={styles.label}>Foto (opsional)</Text>
-      <TouchableOpacity style={styles.photoBox} onPress={handlePickPhoto}>
+      {/* Foto Tempat */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Foto Tempat Laundry (Opsional)</Text>
         {fotoUri ? (
-          <Image source={{ uri: fotoUri }} style={styles.photoPreview} />
-        ) : (
-          <View style={styles.photoPlaceholder}>
-            <Ionicons name="camera-outline" size={28} color={colors.subtext} />
-            <Text style={styles.photoText}>Tambah foto</Text>
+          <View style={styles.photoContainer}>
+            <Image source={{ uri: fotoUri }} style={styles.photoPreview} />
+            <View style={styles.photoActions}>
+              <TouchableOpacity style={styles.photoActionBtn} onPress={handlePickPhoto}>
+                <Ionicons name="camera" size={16} color={colors.accent} />
+                <Text style={styles.photoActionText}>Ganti Foto</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.photoActionBtn, { borderColor: '#FCA5A5' }]}
+                onPress={handleRemovePhoto}
+              >
+                <Ionicons name="trash" size={16} color={colors.danger} />
+                <Text style={[styles.photoActionText, { color: colors.danger }]}>Hapus</Text>
+              </TouchableOpacity>
+            </View>
           </View>
+        ) : (
+          <TouchableOpacity style={styles.photoPlaceholder} onPress={handlePickPhoto}>
+            <View style={styles.cameraIconCircle}>
+              <Ionicons name="storefront-outline" size={26} color={colors.accent} />
+            </View>
+            <Text style={styles.photoTitle}>Tambah Foto Tempat Laundry</Text>
+            <Text style={styles.photoSubtitle}>Foto tampak depan atau plang laundry</Text>
+          </TouchableOpacity>
         )}
-      </TouchableOpacity>
+      </View>
 
-      <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
+      {/* Tombol Simpan */}
+      <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} activeOpacity={0.8}>
+        <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
         <Text style={styles.submitText}>{submitLabel}</Text>
       </TouchableOpacity>
     </ScrollView>
@@ -76,28 +163,128 @@ export function PlaceForm({
 }
 
 const styles = StyleSheet.create({
-  container: { padding: spacing.md, gap: spacing.sm },
-  label: { fontSize: 13, color: colors.subtext, marginTop: spacing.sm },
-  input: { backgroundColor: colors.card, borderRadius: radius.sm, padding: spacing.md, fontSize: 16, color: colors.text },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  half: { flex: 1 },
-  photoBox: { marginTop: spacing.xs },
-  photoPreview: { width: '100%', height: 160, borderRadius: radius.md },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    padding: spacing.md,
+    gap: spacing.md,
+    paddingBottom: spacing.xl * 2,
+  },
+  section: {
+    gap: spacing.xs,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.text,
+    marginLeft: 2,
+  },
+  input: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    fontSize: 15,
+    color: colors.text,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  multiline: {
+    minHeight: 60,
+    textAlignVertical: 'top',
+  },
+  row: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  half: {
+    flex: 1,
+  },
+  photoContainer: {
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  photoPreview: {
+    width: '100%',
+    height: 180,
+    borderRadius: radius.sm,
+    backgroundColor: '#F3F4F6',
+  },
+  photoActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  photoActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  photoActionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.accent,
+  },
   photoPlaceholder: {
-    height: 160,
+    height: 140,
     borderRadius: radius.md,
     backgroundColor: colors.card,
+    borderWidth: 1.5,
+    borderColor: '#D1D5DB',
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.md,
+  },
+  cameraIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#E6F4FE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  photoTitle: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  photoSubtitle: {
+    color: colors.subtext,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  submitButton: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-  },
-  photoText: { color: colors.subtext, fontSize: 13 },
-  submitButton: {
     backgroundColor: colors.accent,
     borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.lg,
+    paddingVertical: 15,
+    marginTop: spacing.sm,
+    shadowColor: colors.accent,
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
   },
-  submitText: { color: '#FFFFFF', fontWeight: '600', fontSize: 16 },
+  submitText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 16,
+  },
 });

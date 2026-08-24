@@ -10,6 +10,7 @@ export default function EditOrderScreen() {
 
   return (
     <OrderForm
+      placeName={order.nama_tempat}
       initial={{
         tanggal_mulai: order.tanggal_mulai,
         tanggal_selesai: order.tanggal_selesai,
@@ -19,7 +20,14 @@ export default function EditOrderScreen() {
       }}
       submitLabel="Simpan Perubahan"
       onSubmit={async (values) => {
-        updateOrder(order.id, { place_id: order.place_id, ...values });
+        updateOrder(order.id, {
+          place_id: order.place_id,
+          tanggal_mulai: values.tanggal_mulai,
+          tanggal_selesai: values.tanggal_selesai,
+          harga_total: values.harga_total,
+          catatan: values.catatan,
+          foto_struk_uri: values.foto_struk_uri,
+        });
         const updated = getOrderById(order.id)!;
         await scheduleForOrder(updated);
         router.back();
