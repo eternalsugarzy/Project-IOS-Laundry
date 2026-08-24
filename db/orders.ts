@@ -32,6 +32,14 @@ export interface SpendingSummary {
   avgPerOrder: number;
 }
 
+export interface PlaceSpendingStat {
+  place_id: number;
+  nama_tempat: string;
+  order_count: number;
+  total_spent: number;
+  rating: number;
+}
+
 const SELECT = `
   SELECT o.*, p.nama_tempat as nama_tempat
   FROM laundry_orders o
@@ -197,4 +205,15 @@ export function getFilteredSpendingSummary(
   const avgPerOrder = orderCount > 0 ? Math.round(totalSpent / orderCount) : 0;
 
   return { totalSpent, orderCount, avgPerOrder };
+}
+
+export function getTopPlacesBySpending(): PlaceSpendingStat[] {
+  return db.getAllSync<PlaceSpendingStat>(`
+    SELECT p.id as place_id, p.nama_tempat, p.rating, COUNT(o.id) as order_count, SUM(o.harga_total) as total_spent
+    FROM laundry_places p
+    JOIN laundry_orders o ON o.place_id = p.id
+    GROUP BY p.id
+    ORDER BY total_spent DESC
+    LIMIT 4
+  `);
 }

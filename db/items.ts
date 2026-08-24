@@ -24,6 +24,7 @@ export interface ItemEditInput {
 
 export interface LostItem {
   id: number;
+  order_id: number;
   nama_baju: string;
   category_id: number;
   nama_kategori: string;
@@ -31,6 +32,14 @@ export interface LostItem {
   merk: string | null;
   tanggal_mulai: string;
   nama_tempat: string;
+}
+
+export interface WashedClothStat {
+  nama_baju: string;
+  merk: string | null;
+  nama_kategori: string;
+  foto_uri: string | null;
+  wash_count: number;
 }
 
 const SELECT = `
@@ -89,9 +98,13 @@ export function setPickupResult(orderId: number, keptItemIds: number[]): void {
   }
 }
 
+export function markItemAsFound(itemId: number): void {
+  db.runSync(`UPDATE laundry_items SET status_pengambilan = 'ada' WHERE id = ?`, [itemId]);
+}
+
 export function getAllLostItems(): LostItem[] {
   return db.getAllSync<LostItem>(`
-    SELECT i.id, i.nama_baju, i.category_id, c.nama_kategori as nama_kategori, i.foto_uri, i.merk,
+    SELECT i.id, i.order_id, i.nama_baju, i.category_id, c.nama_kategori as nama_kategori, i.foto_uri, i.merk,
            o.tanggal_mulai, p.nama_tempat as nama_tempat
     FROM laundry_items i
     JOIN laundry_categories c ON c.id = i.category_id
@@ -99,5 +112,16 @@ export function getAllLostItems(): LostItem[] {
     JOIN laundry_places p ON p.id = o.place_id
     WHERE i.status_pengambilan = 'hilang'
     ORDER BY o.tanggal_mulai DESC
+  `);
+}
+
+export function getMostWashedClothes(): WashedClothStat[] {
+  return db.getAllSync<WashedClothStat>(`
+    SELECT i.nama_baju, i.merk, c.nama_kategori as nama_kategori, i.foto_uri, COUNT(*) as wash_count
+    FROM laundry_items i
+    JOIN laundry_categories c ON c.id = i.category_id
+    GROUP BY i.nama_baju, i.merk
+    ORDER BY wash_count DESC
+    LIMIT 5
   `);
 }

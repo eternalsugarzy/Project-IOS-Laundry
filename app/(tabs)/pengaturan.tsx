@@ -10,14 +10,23 @@ import {
   Modal,
   Platform,
   ActivityIndicator,
+  TextInput,
 } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { spacing, radius } from '../../constants/theme';
 import { useTheme, ThemeMode } from '../../context/ThemeContext';
 import { db } from '../../db/client';
-import { getFilteredSpendingSummary, SpendingSummary } from '../../db/orders';
+import {
+  getFilteredSpendingSummary,
+  getTopPlacesBySpending,
+  SpendingSummary,
+  PlaceSpendingStat,
+} from '../../db/orders';
+import { getMostWashedClothes, getAllLostItems, WashedClothStat } from '../../db/items';
+import { getOwnerName, setOwnerName } from '../../db/settings';
 import { exportAndShareJSON, exportAndShareCSV } from '../../lib/export';
 import { sendTestNotification } from '../../lib/notifications';
 
@@ -28,17 +37,29 @@ interface AppStats {
   totalWardrobe: number;
   totalPlaces: number;
   totalCategories: number;
+  lostItemsCount: number;
 }
 
 export default function PengaturanScreen() {
   const { colors, themeMode, setThemeMode, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const safeTopPadding = Math.max(insets.top, Platform.OS === 'ios' ? 52 : 24);
+  const safeBottomPadding = Math.max(insets.bottom, Platform.OS === 'ios' ? 24 : 16);
+
+  const [ownerName, setOwnerNameState] = useState(getOwnerName());
+  const [showEditNameModal, setShowEditNameModal] = useState(false);
+  const [inputName, setInputName] = useState(ownerName);
 
   const [stats, setStats] = useState<AppStats>({
     totalOrders: 0,
     totalWardrobe: 0,
     totalPlaces: 0,
     totalCategories: 0,
+    lostItemsCount: 0,
   });
+
+  const [topWashed, setTopWashed] = useState<WashedClothStat[]>([]);
+  const [topPlaces, setTopPlaces] = useState<PlaceSpendingStat[]>([]);
 
   const [spendingFilter, setSpendingFilter] = useState<SpendingFilterType>('bulan_ini');
   const [targetDate, setTargetDate] = useState<Date>(new Date());
@@ -52,20 +73,27 @@ export default function PengaturanScreen() {
 
   const loadData = useCallback(() => {
     try {
+      const currentName = getOwnerName();
+      setOwnerNameState(currentName);
+
       const orders = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_orders')?.c ?? 0;
       const wardrobe = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_wardrobe')?.c ?? 0;
       const places = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_places')?.c ?? 0;
       const categories = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_categories')?.c ?? 0;
+      const lost = getAllLostItems().length;
 
       setStats({
         totalOrders: orders,
         totalWardrobe: wardrobe,
         totalPlaces: places,
         totalCategories: categories,
+        lostItemsCount: lost,
       });
 
-      // Load spending summary with active filter
+      // Load analytics
       setSpending(getFilteredSpendingSummary(spendingFilter, targetDate));
+      setTopWashed(getMostWashedClothes());
+      setTopPlaces(getTopPlacesBySpending());
     } catch {
       // ignore
     }
@@ -76,6 +104,18 @@ export default function PengaturanScreen() {
       loadData();
     }, [loadData])
   );
+
+  function handleSaveOwnerName() {
+    const trimmed = inputName.trim();
+    if (!trimmed) {
+      Alert.alert('Perhatian', 'Nama tidak boleh kosong.');
+      return;
+    }
+    setOwnerName(trimmed);
+    setOwnerNameState(trimmed);
+    setShowEditNameModal(false);
+    loadData();
+  }
 
   async function handleExportJSON() {
     try {
@@ -129,8 +169,8 @@ export default function PengaturanScreen() {
 
   function handleChangelog() {
     Alert.alert(
-      'Catatan Rilis v1.3.0',
-      '• Mode Gelap (Dark Mode) & Switcher Tema Dinamis\n• Liquid Glassmorphism Frosted Tab Bar (BlurView)\n• Perbaikan Safe Area Modal Pilihan Baju di iPhone 16\n• Ekspor Laporan Excel / CSV & Backup JSON\n• Rating Bintang & Tempat Laundry Favorit\n• Notifikasi Pengingat Pengambilan Cucian',
+      'Catatan Rilis v1.4.0',
+      '• Personalisasi Pemilik: Sapaan Otomatis (Halo, Firmanto 👋)\n• Preset Layanan Cepat (Express 1 Hari / Reguler 3 Hari / Hemat 5 Hari)\n• Pusat Pelacakan Baju Hilang & Template WhatsApp Klaim\n• Statistik Pakaian Paling Sering Dicuci & Tempat Laundry Teratas\n• Mode Gelap Global & Liquid Glass Tab Bar (expo-blur)',
       [{ text: 'Keren!', style: 'default' }]
     );
   }
@@ -166,14 +206,15 @@ export default function PengaturanScreen() {
 
         <View style={styles.badgeRow}>
           <View style={[styles.versionBadge, { backgroundColor: colors.accentLight }]}>
-            <Text style={[styles.versionText, { color: colors.accent }]}>v1.3.1 (Terbaru)</Text>
+            <Text style={[styles.versionText, { color: colors.accent }]}>v1.4.0 (Terbaru)</Text>
           </View>
           <View style={[styles.versionBadge, { backgroundColor: colors.successLight }]}>
             <Text style={[styles.versionText, { color: colors.success }]}>100% Offline</Text>
           </View>
         </View>
 
-        <View
+        {/* Pemilik Akun Card (Firmanto) */}
+        <TouchableOpacity
           style={[
             styles.creatorCard,
             {
@@ -181,19 +222,26 @@ export default function PengaturanScreen() {
               borderColor: colors.border,
             },
           ]}
+          onPress={() => {
+            setInputName(ownerName);
+            setShowEditNameModal(true);
+          }}
+          activeOpacity={0.8}
         >
           <View style={[styles.creatorAvatar, { backgroundColor: colors.accentLight }]}>
             <Ionicons name="person" size={18} color={colors.accent} />
           </View>
           <View style={styles.creatorInfo}>
             <Text style={[styles.creatorLabel, { color: colors.subtext }]}>
-              PEMBUAT & PENGEMBANG
+              PEMILIK APLIKASI
             </Text>
-            <Text style={[styles.creatorName, { color: colors.text }]}>
-              Muhammad (eternalsugarzy)
-            </Text>
+            <Text style={[styles.creatorName, { color: colors.text }]}>{ownerName}</Text>
           </View>
-        </View>
+          <View style={[styles.editNameBtn, { backgroundColor: colors.accentLight }]}>
+            <Ionicons name="pencil" size={13} color={colors.accent} />
+            <Text style={[styles.editNameText, { color: colors.accent }]}>Ubah</Text>
+          </View>
+        </TouchableOpacity>
       </View>
 
       {/* Tema Tampilan / Dark Mode Switcher */}
@@ -244,6 +292,65 @@ export default function PengaturanScreen() {
           })}
         </View>
       </View>
+
+      {/* Menu Pusat Baju Hilang / Belum Diterima */}
+      <Text style={[styles.sectionHeader, { color: colors.subtext }]}>
+        PUSAT KLAIM & BARANG HILANG
+      </Text>
+      <TouchableOpacity
+        style={[
+          styles.lostMenuCard,
+          {
+            backgroundColor: stats.lostItemsCount > 0
+              ? isDark
+                ? 'rgba(239, 68, 68, 0.15)'
+                : '#FEF2F2'
+              : colors.card,
+            borderColor: stats.lostItemsCount > 0
+              ? isDark
+                ? '#991B1B'
+                : '#FECACA'
+              : colors.border,
+          },
+        ]}
+        onPress={() => router.push('/baju-hilang')}
+        activeOpacity={0.8}
+      >
+        <View
+          style={[
+            styles.lostMenuIconBadge,
+            {
+              backgroundColor: stats.lostItemsCount > 0 ? colors.dangerLight : colors.accentLight,
+            },
+          ]}
+        >
+          <Ionicons
+            name="shirt-outline"
+            size={20}
+            color={stats.lostItemsCount > 0 ? colors.danger : colors.accent}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text
+            style={[
+              styles.lostMenuTitle,
+              { color: stats.lostItemsCount > 0 ? colors.danger : colors.text },
+            ]}
+          >
+            Pusat Pakaian Hilang / Belum Diterima
+          </Text>
+          <Text style={{ fontSize: 11, color: colors.subtext }}>
+            {stats.lostItemsCount > 0
+              ? `${stats.lostItemsCount} pakaian perlu diklaim ke pihak laundry`
+              : 'Semua pakaian cucian Anda telah diterima lengkap'}
+          </Text>
+        </View>
+        <Ionicons
+          name="chevron-forward"
+          size={18}
+          color={stats.lostItemsCount > 0 ? colors.danger : colors.subtext}
+        />
+      </TouchableOpacity>
 
       {/* Interactive Financial & Spending Analytics Card */}
       <Text style={[styles.sectionHeader, { color: colors.subtext }]}>
@@ -490,6 +597,97 @@ export default function PengaturanScreen() {
         )}
       </View>
 
+      {/* Wawasan & Statistik Cerdas Laundry */}
+      <Text style={[styles.sectionHeader, { color: colors.subtext }]}>
+        WAWASAN & STATISTIK LAUNDRY
+      </Text>
+      <View
+        style={[
+          styles.insightCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        {/* Pakaian Paling Sering Dicuci */}
+        <Text style={[styles.insightSubHeader, { color: colors.text }]}>
+          👕 Pakaian Paling Sering Dicuci
+        </Text>
+        {topWashed.length > 0 ? (
+          <View style={styles.insightList}>
+            {topWashed.map((item, idx) => (
+              <View
+                key={idx}
+                style={[
+                  styles.insightRow,
+                  { borderBottomColor: colors.border },
+                  idx === topWashed.length - 1 && { borderBottomWidth: 0 },
+                ]}
+              >
+                <View style={[styles.rankCircle, { backgroundColor: colors.accentLight }]}>
+                  <Text style={[styles.rankText, { color: colors.accent }]}>#{idx + 1}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.insightTitle, { color: colors.text }]}>
+                    {item.nama_baju}
+                  </Text>
+                  <Text style={[styles.insightSubtitle, { color: colors.subtext }]}>
+                    {item.nama_kategori} {item.merk ? `• ${item.merk}` : ''}
+                  </Text>
+                </View>
+                <View style={[styles.countBadgePill, { backgroundColor: colors.accentLight }]}>
+                  <Text style={[styles.countBadgePillText, { color: colors.accent }]}>
+                    {item.wash_count}x Dicuci
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={[styles.insightEmptyText, { color: colors.subtext }]}>
+            Belum ada data cucian yang tercatat.
+          </Text>
+        )}
+
+        <View style={[styles.divider, { backgroundColor: colors.border, marginVertical: 8 }]} />
+
+        {/* Tempat Laundry Terfavorit */}
+        <Text style={[styles.insightSubHeader, { color: colors.text }]}>
+          🏪 Tempat Laundry Berdasarkan Pengeluaran
+        </Text>
+        {topPlaces.length > 0 ? (
+          <View style={styles.insightList}>
+            {topPlaces.map((p, idx) => (
+              <View
+                key={p.place_id}
+                style={[
+                  styles.insightRow,
+                  { borderBottomColor: colors.border },
+                  idx === topPlaces.length - 1 && { borderBottomWidth: 0 },
+                ]}
+              >
+                <View style={[styles.rankCircle, { backgroundColor: colors.successLight }]}>
+                  <Text style={[styles.rankText, { color: colors.success }]}>#{idx + 1}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.insightTitle, { color: colors.text }]}>
+                    {p.nama_tempat}
+                  </Text>
+                  <Text style={[styles.insightSubtitle, { color: colors.subtext }]}>
+                    {p.order_count} Transaksi
+                  </Text>
+                </View>
+                <Text style={[styles.placeTotalSpent, { color: colors.accent }]}>
+                  Rp {p.total_spent.toLocaleString('id-ID')}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={[styles.insightEmptyText, { color: colors.subtext }]}>
+            Belum ada transaksi di tempat laundry.
+          </Text>
+        )}
+      </View>
+
       {/* Backup & Ekspor Data Section */}
       <Text style={[styles.sectionHeader, { color: colors.subtext }]}>
         BACKUP & EKSPOR LAPORAN DATA
@@ -677,13 +875,80 @@ export default function PengaturanScreen() {
               Ketuk untuk melihat changelog
             </Text>
           </View>
-          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.3.1</Text>
+          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.4.0</Text>
         </TouchableOpacity>
       </View>
 
       <Text style={[styles.footerNote, { color: colors.subtext }]}>
-        Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.3.1
+        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.4.0
       </Text>
+
+      {/* Modal Edit Nama Pemilik */}
+      <Modal
+        visible={showEditNameModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowEditNameModal(false)}
+      >
+        <View
+          style={[
+            styles.editModalContainer,
+            {
+              backgroundColor: colors.card,
+              paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
+              paddingBottom: safeBottomPadding,
+            },
+          ]}
+        >
+          <View style={[styles.editModalHeader, { borderBottomColor: colors.border }]}>
+            <View>
+              <Text style={[styles.editModalTitle, { color: colors.text }]}>
+                Ubah Nama Pemilik
+              </Text>
+              <Text style={[styles.editModalSub, { color: colors.subtext }]}>
+                Nama ini akan muncul di sapaan Home & laporan
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setShowEditNameModal(false)}
+              style={[styles.editModalClose, { backgroundColor: colors.background }]}
+            >
+              <Ionicons name="close" size={22} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={{ padding: spacing.md, gap: spacing.md }}>
+            <Text style={[styles.editModalLabel, { color: colors.text }]}>Nama Panggilan</Text>
+            <TextInput
+              style={[
+                styles.editModalInput,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
+              value={inputName}
+              onChangeText={setInputName}
+              placeholder="Contoh: Firmanto"
+              placeholderTextColor={colors.subtext}
+              autoFocus
+            />
+
+            <TouchableOpacity
+              style={[
+                styles.editModalSaveBtn,
+                { backgroundColor: colors.accent, shadowColor: colors.accent },
+              ]}
+              onPress={handleSaveOwnerName}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+              <Text style={styles.editModalSaveText}>Simpan Nama</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -768,9 +1033,21 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   creatorName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     marginTop: 1,
+  },
+  editNameBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.sm,
+  },
+  editNameText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   sectionHeader: {
     fontSize: 11,
@@ -806,6 +1083,26 @@ const styles = StyleSheet.create({
   },
   themeOptionText: {
     fontSize: 13,
+  },
+  lostMenuCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    marginBottom: spacing.md,
+  },
+  lostMenuIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lostMenuTitle: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   analyticsCard: {
     borderRadius: radius.lg,
@@ -911,6 +1208,66 @@ const styles = StyleSheet.create({
   datePickerDoneText: {
     fontSize: 15,
     fontWeight: '700',
+  },
+  insightCard: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: 6,
+  },
+  insightSubHeader: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  insightList: {
+    gap: 4,
+    marginTop: 4,
+  },
+  insightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+  },
+  rankCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rankText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  insightTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  insightSubtitle: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  countBadgePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+  },
+  countBadgePillText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  placeTotalSpent: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  insightEmptyText: {
+    fontSize: 12,
+    fontStyle: 'italic',
+    paddingVertical: 6,
   },
   exportCard: {
     borderRadius: radius.lg,
@@ -1019,5 +1376,58 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
     paddingHorizontal: spacing.md,
+  },
+  editModalContainer: {
+    flex: 1,
+  },
+  editModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+  },
+  editModalTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  editModalSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  editModalClose: {
+    padding: 6,
+    borderRadius: radius.sm,
+  },
+  editModalLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    marginLeft: 2,
+  },
+  editModalInput: {
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    fontSize: 15,
+  },
+  editModalSaveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: radius.md,
+    paddingVertical: 14,
+    marginTop: spacing.xs,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  editModalSaveText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 15,
   },
 });

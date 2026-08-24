@@ -12,3 +12,11 @@ export function setSetting(key: string, value: string): void {
     [key, value]
   );
 }
+
+export function getOwnerName(): string {
+  return getSetting('owner_name') || 'Firmanto';
+}
+
+export function setOwnerName(name: string): void {
+  setSetting('owner_name', name.trim() || 'Firmanto');
+}

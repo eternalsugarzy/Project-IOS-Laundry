@@ -19,7 +19,8 @@ import {
   OrderStatus,
   SpendingSummary,
 } from '../../db/orders';
-import { getItemsByOrder } from '../../db/items';
+import { getItemsByOrder, getAllLostItems } from '../../db/items';
+import { getOwnerName } from '../../db/settings';
 import { OrderCard } from '../../components/OrderCard';
 import { EmptyState } from '../../components/EmptyState';
 
@@ -30,12 +31,36 @@ const FILTERS: { label: string; value: OrderStatus | 'semua'; icon: string }[] =
   { label: 'Sudah Diambil', value: 'sudah_diambil', icon: 'checkmark-circle-outline' },
 ];
 
+function getGreeting(name: string): { title: string; subtitle: string } {
+  const hour = new Date().getHours();
+  let salutation = 'Selamat Malam';
+  let icon = '🌙';
+
+  if (hour >= 4 && hour < 11) {
+    salutation = 'Selamat Pagi';
+    icon = '☀️';
+  } else if (hour >= 11 && hour < 15) {
+    salutation = 'Selamat Siang';
+    icon = '🌤️';
+  } else if (hour >= 15 && hour < 18) {
+    salutation = 'Selamat Sore';
+    icon = '🌇';
+  }
+
+  return {
+    title: `${salutation}, ${name} ${icon}`,
+    subtitle: 'Pantau dan kelola cucian Anda hari ini',
+  };
+}
+
 export default function HomeScreen() {
   const { colors, isDark } = useTheme();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<OrderStatus | 'semua'>('semua');
   const [orders, setOrders] = useState<Order[]>([]);
   const [counts, setCounts] = useState<Record<number, number>>({});
+  const [lostCount, setLostCount] = useState(0);
+  const [ownerName, setOwnerNameState] = useState(getOwnerName());
   const [weeklySpending, setWeeklySpending] = useState<SpendingSummary>({
     totalSpent: 0,
     orderCount: 0,
@@ -43,6 +68,9 @@ export default function HomeScreen() {
   });
 
   const load = useCallback(() => {
+    const name = getOwnerName();
+    setOwnerNameState(name);
+
     const result = queryOrders({
       search: search.trim() || undefined,
       status: filter === 'semua' ? undefined : filter,
@@ -55,6 +83,9 @@ export default function HomeScreen() {
     }
     setCounts(nextCounts);
 
+    // Check Lost Items
+    setLostCount(getAllLostItems().length);
+
     // Load Pengeluaran Mingguan
     setWeeklySpending(getWeeklySpendingSummary());
   }, [search, filter]);
@@ -65,8 +96,54 @@ export default function HomeScreen() {
     }, [load])
   );
 
+  const greeting = getGreeting(ownerName);
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Sapaan Pengguna "Firmanto" */}
+      <View style={styles.greetingHeader}>
+        <View>
+          <Text style={[styles.greetingTitle, { color: colors.text }]}>{greeting.title}</Text>
+          <Text style={[styles.greetingSubtitle, { color: colors.subtext }]}>
+            {greeting.subtitle}
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={[styles.profileButton, { backgroundColor: colors.accentLight }]}
+          onPress={() => router.push('/(tabs)/pengaturan')}
+        >
+          <Ionicons name="person" size={18} color={colors.accent} />
+        </TouchableOpacity>
+      </View>
+
+      {/* Alert Banner Jika Ada Pakaian Hilang */}
+      {lostCount > 0 && (
+        <TouchableOpacity
+          style={[
+            styles.lostBanner,
+            {
+              backgroundColor: isDark ? 'rgba(239, 68, 68, 0.18)' : '#FEF2F2',
+              borderColor: isDark ? '#991B1B' : '#FECACA',
+            },
+          ]}
+          onPress={() => router.push('/baju-hilang')}
+          activeOpacity={0.8}
+        >
+          <View style={[styles.lostIconCircle, { backgroundColor: colors.dangerLight }]}>
+            <Ionicons name="alert" size={18} color={colors.danger} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.lostBannerTitle, { color: colors.danger }]}>
+              {lostCount} Pakaian Belum Diterima
+            </Text>
+            <Text style={[styles.lostBannerSub, { color: colors.subtext }]}>
+              Tap di sini untuk melihat & klaim via WhatsApp
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.danger} />
+        </TouchableOpacity>
+      )}
+
       {/* Banner Total Pengeluaran Mingguan */}
       <View
         style={[
@@ -210,10 +287,57 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: spacing.md,
   },
+  greetingHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.md,
+    marginBottom: spacing.xs,
+    paddingHorizontal: 2,
+  },
+  greetingTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  greetingSubtitle: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  profileButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lostBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    marginVertical: spacing.xs,
+  },
+  lostIconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lostBannerTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  lostBannerSub: {
+    fontSize: 11,
+    marginTop: 1,
+  },
   spendingCard: {
     borderRadius: radius.lg,
     padding: spacing.md,
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

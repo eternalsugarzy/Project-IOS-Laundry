@@ -16,7 +16,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 import { promptAndPickPhoto, deletePhoto } from '../lib/photos';
 import { getAllWardrobe, WardrobeItem, createWardrobeItem } from '../db/wardrobe';
 import { getAllCategories, Category } from '../db/categories';
@@ -52,6 +53,12 @@ function formatDateDisplay(iso: string): string {
   });
 }
 
+function addDays(baseDate: Date, days: number): Date {
+  const result = new Date(baseDate);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
 export function OrderForm({
   initial,
   onSubmit,
@@ -67,6 +74,7 @@ export function OrderForm({
   onChangePlace?: () => void;
   showWardrobePicker?: boolean;
 }) {
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const safeTopPadding = Math.max(insets.top, Platform.OS === 'ios' ? 52 : 24);
   const safeBottomPadding = Math.max(insets.bottom, Platform.OS === 'ios' ? 24 : 16);
@@ -125,6 +133,10 @@ export function OrderForm({
     );
   }
 
+  function handlePresetDuration(days: number) {
+    setSelesai(addDays(mulai, days));
+  }
+
   function handleSubmit() {
     const numPrice = Number(harga.replace(/[^0-9]/g, '')) || 0;
 
@@ -151,20 +163,34 @@ export function OrderForm({
   });
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       {/* Banner Tempat Laundry */}
       {placeName && (
-        <View style={styles.placeCard}>
-          <View style={styles.placeIconBadge}>
+        <View
+          style={[
+            styles.placeCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <View style={[styles.placeIconBadge, { backgroundColor: colors.accentLight }]}>
             <Ionicons name="storefront" size={22} color={colors.accent} />
           </View>
           <View style={styles.placeInfo}>
-            <Text style={styles.placeLabel}>Tempat Laundry</Text>
-            <Text style={styles.placeName}>{placeName}</Text>
+            <Text style={[styles.placeLabel, { color: colors.subtext }]}>Tempat Laundry</Text>
+            <Text style={[styles.placeName, { color: colors.text }]}>{placeName}</Text>
           </View>
           {onChangePlace && (
-            <TouchableOpacity style={styles.changePlaceBtn} onPress={onChangePlace}>
-              <Text style={styles.changePlaceText}>Ganti</Text>
+            <TouchableOpacity
+              style={[
+                styles.changePlaceBtn,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
+              onPress={onChangePlace}
+            >
+              <Text style={[styles.changePlaceText, { color: colors.accent }]}>Ganti</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -172,44 +198,72 @@ export function OrderForm({
 
       {/* Bagian Pemilihan Baju (Saat Membuat Order Baru) */}
       {showWardrobePicker && (
-        <View style={styles.sectionCard}>
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
           <View style={styles.sectionHeaderRow}>
             <View style={styles.sectionTitleWithBadge}>
               <Ionicons name="shirt-outline" size={18} color={colors.accent} />
-              <Text style={styles.sectionTitle}>Pakaian Dicuci</Text>
-              <View style={styles.countBadge}>
-                <Text style={styles.countBadgeText}>{selectedWardrobeIds.length} dipilih</Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Pakaian Dicuci</Text>
+              <View style={[styles.countBadge, { backgroundColor: colors.accentLight }]}>
+                <Text style={[styles.countBadgeText, { color: colors.accent }]}>
+                  {selectedWardrobeIds.length} dipilih
+                </Text>
               </View>
             </View>
             <TouchableOpacity
-              style={styles.pickClothesBtn}
+              style={[styles.pickClothesBtn, { backgroundColor: colors.accentLight }]}
               onPress={() => setWardrobeModalVisible(true)}
               activeOpacity={0.8}
             >
               <Ionicons name="add-circle" size={16} color={colors.accent} />
-              <Text style={styles.pickClothesText}>Pilih Baju</Text>
+              <Text style={[styles.pickClothesText, { color: colors.accent }]}>Pilih Baju</Text>
             </TouchableOpacity>
           </View>
 
           {selectedClothes.length > 0 ? (
             <View style={styles.selectedClothesList}>
               {selectedClothes.map((item) => (
-                <View key={item.id} style={styles.selectedClothRow}>
+                <View
+                  key={item.id}
+                  style={[
+                    styles.selectedClothRow,
+                    { backgroundColor: colors.background, borderColor: colors.border },
+                  ]}
+                >
                   {item.foto_uri ? (
                     <Image source={{ uri: item.foto_uri }} style={styles.clothThumb} />
                   ) : (
-                    <View style={[styles.clothThumb, styles.clothThumbEmpty]}>
+                    <View
+                      style={[
+                        styles.clothThumb,
+                        styles.clothThumbEmpty,
+                        { backgroundColor: isDark ? '#334155' : '#F3F4F6' },
+                      ]}
+                    >
                       <Ionicons name="shirt-outline" size={16} color={colors.subtext} />
                     </View>
                   )}
                   <View style={styles.clothInfo}>
-                    <Text style={styles.clothName}>{item.nama_baju}</Text>
+                    <Text style={[styles.clothName, { color: colors.text }]}>
+                      {item.nama_baju}
+                    </Text>
                     <View style={styles.clothTagsRow}>
-                      <View style={styles.tagKategori}>
-                        <Text style={styles.tagKategoriText}>{item.nama_kategori}</Text>
+                      <View style={[styles.tagKategori, { backgroundColor: colors.accentLight }]}>
+                        <Text style={[styles.tagKategoriText, { color: colors.accent }]}>
+                          {item.nama_kategori}
+                        </Text>
                       </View>
                       {item.merk ? (
-                        <View style={styles.tagMerk}>
+                        <View
+                          style={[
+                            styles.tagMerk,
+                            { backgroundColor: isDark ? 'rgba(2, 132, 199, 0.25)' : '#E0F2FE' },
+                          ]}
+                        >
                           <Text style={styles.tagMerkText}>{item.merk}</Text>
                         </View>
                       ) : null}
@@ -227,48 +281,123 @@ export function OrderForm({
             </View>
           ) : (
             <TouchableOpacity
-              style={styles.emptyClothesBox}
+              style={[
+                styles.emptyClothesBox,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
               onPress={() => setWardrobeModalVisible(true)}
               activeOpacity={0.7}
             >
-              <View style={styles.emptyIconCircle}>
+              <View style={[styles.emptyIconCircle, { backgroundColor: colors.accentLight }]}>
                 <Ionicons name="shirt-outline" size={22} color={colors.accent} />
               </View>
-              <Text style={styles.emptyClothesText}>Belum ada baju yang dipilih</Text>
-              <Text style={styles.emptyClothesSub}>Ketuk di sini untuk memilih dari lemari Anda</Text>
+              <Text style={[styles.emptyClothesText, { color: colors.text }]}>
+                Belum ada baju yang dipilih
+              </Text>
+              <Text style={[styles.emptyClothesSub, { color: colors.subtext }]}>
+                Ketuk di sini untuk memilih dari lemari Anda
+              </Text>
             </TouchableOpacity>
           )}
         </View>
       )}
 
       {/* Tanggal Mulai & Estimasi Selesai */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.cardHeaderTitle}>WAKTU & ESTIMASI</Text>
+      <View
+        style={[
+          styles.sectionCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.cardHeaderTitle, { color: colors.subtext }]}>
+          WAKTU & PRESET ESTIMASI LAYANAN
+        </Text>
+
+        {/* Preset Layanan Cepat (1 Hari / 3 Hari / 5 Hari) */}
+        <View style={styles.presetButtonsRow}>
+          <TouchableOpacity
+            style={[
+              styles.presetBtn,
+              {
+                backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#E0F2FE',
+                borderColor: colors.accent,
+              },
+            ]}
+            onPress={() => handlePresetDuration(1)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="flash" size={14} color={colors.accent} />
+            <Text style={[styles.presetBtnText, { color: colors.accent }]}>Express 1 Hari</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.presetBtn,
+              {
+                backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : '#EFF6FF',
+                borderColor: '#3B82F6',
+              },
+            ]}
+            onPress={() => handlePresetDuration(3)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="time" size={14} color="#3B82F6" />
+            <Text style={[styles.presetBtnText, { color: '#3B82F6' }]}>Reguler 3 Hari</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.presetBtn,
+              {
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5',
+                borderColor: '#10B981',
+              },
+            ]}
+            onPress={() => handlePresetDuration(5)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="leaf" size={14} color="#10B981" />
+            <Text style={[styles.presetBtnText, { color: '#10B981' }]}>Hemat 5 Hari</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.dateRow}>
           {/* Tanggal Mulai */}
           <View style={styles.dateCol}>
-            <Text style={styles.fieldLabel}>Tanggal Mulai</Text>
+            <Text style={[styles.fieldLabel, { color: colors.text }]}>Tanggal Masuk</Text>
             <TouchableOpacity
-              style={styles.dateButton}
+              style={[
+                styles.dateButton,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
               onPress={() => setShowMulaiPicker(true)}
               activeOpacity={0.7}
             >
               <Ionicons name="calendar" size={18} color={colors.accent} />
-              <Text style={styles.dateValueText}>{formatDateDisplay(toISO(mulai))}</Text>
+              <Text style={[styles.dateValueText, { color: colors.text }]}>
+                {formatDateDisplay(toISO(mulai))}
+              </Text>
             </TouchableOpacity>
           </View>
 
           {/* Tanggal Selesai */}
           <View style={styles.dateCol}>
-            <Text style={styles.fieldLabel}>Estimasi Selesai</Text>
+            <Text style={[styles.fieldLabel, { color: colors.text }]}>Estimasi Selesai</Text>
             <TouchableOpacity
-              style={styles.dateButton}
+              style={[
+                styles.dateButton,
+                { backgroundColor: colors.background, borderColor: colors.border },
+              ]}
               onPress={() => setShowSelesaiPicker(true)}
               activeOpacity={0.7}
             >
               <Ionicons name="time" size={18} color="#0284C7" />
-              <Text style={[styles.dateValueText, !selesai && { color: colors.subtext }]}>
+              <Text
+                style={[
+                  styles.dateValueText,
+                  { color: selesai ? colors.text : colors.subtext },
+                ]}
+              >
                 {selesai ? formatDateDisplay(toISO(selesai)) : 'Pilih tanggal'}
               </Text>
             </TouchableOpacity>
@@ -278,7 +407,9 @@ export function OrderForm({
         {selesai && (
           <TouchableOpacity style={styles.clearSelesaiBtn} onPress={() => setSelesai(null)}>
             <Ionicons name="close-circle" size={14} color={colors.danger} />
-            <Text style={styles.clearSelesaiText}>Hapus estimasi selesai</Text>
+            <Text style={[styles.clearSelesaiText, { color: colors.danger }]}>
+              Hapus estimasi selesai
+            </Text>
           </TouchableOpacity>
         )}
 
@@ -286,19 +417,28 @@ export function OrderForm({
         {showMulaiPicker && (
           <Modal transparent animationType="fade" visible={showMulaiPicker}>
             <View style={styles.datePickerOverlay}>
-              <View style={styles.datePickerModalCard}>
-                <View style={styles.datePickerHeader}>
-                  <Text style={styles.datePickerTitle}>Pilih Tanggal Mulai</Text>
+              <View
+                style={[
+                  styles.datePickerModalCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <View style={[styles.datePickerHeader, { borderBottomColor: colors.border }]}>
+                  <Text style={[styles.datePickerTitle, { color: colors.text }]}>
+                    Pilih Tanggal Mulai
+                  </Text>
                   <TouchableOpacity onPress={() => setShowMulaiPicker(false)}>
-                    <Text style={styles.datePickerDoneText}>Selesai</Text>
+                    <Text style={[styles.datePickerDoneText, { color: colors.accent }]}>
+                      Selesai
+                    </Text>
                   </TouchableOpacity>
                 </View>
                 <DateTimePicker
                   value={mulai}
                   mode="date"
                   display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                  themeVariant="light"
-                  textColor="#1A1A1A"
+                  themeVariant={isDark ? 'dark' : 'light'}
+                  textColor={colors.text}
                   accentColor={colors.accent}
                   onChange={(_, date) => {
                     if (Platform.OS !== 'ios') setShowMulaiPicker(false);
@@ -314,19 +454,28 @@ export function OrderForm({
         {showSelesaiPicker && (
           <Modal transparent animationType="fade" visible={showSelesaiPicker}>
             <View style={styles.datePickerOverlay}>
-              <View style={styles.datePickerModalCard}>
-                <View style={styles.datePickerHeader}>
-                  <Text style={styles.datePickerTitle}>Pilih Estimasi Selesai</Text>
+              <View
+                style={[
+                  styles.datePickerModalCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <View style={[styles.datePickerHeader, { borderBottomColor: colors.border }]}>
+                  <Text style={[styles.datePickerTitle, { color: colors.text }]}>
+                    Pilih Estimasi Selesai
+                  </Text>
                   <TouchableOpacity onPress={() => setShowSelesaiPicker(false)}>
-                    <Text style={styles.datePickerDoneText}>Selesai</Text>
+                    <Text style={[styles.datePickerDoneText, { color: colors.accent }]}>
+                      Selesai
+                    </Text>
                   </TouchableOpacity>
                 </View>
                 <DateTimePicker
                   value={selesai ?? new Date()}
                   mode="date"
                   display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                  themeVariant="light"
-                  textColor="#1A1A1A"
+                  themeVariant={isDark ? 'dark' : 'light'}
+                  textColor={colors.text}
                   accentColor={colors.accent}
                   onChange={(_, date) => {
                     if (Platform.OS !== 'ios') setShowSelesaiPicker(false);
@@ -340,15 +489,25 @@ export function OrderForm({
       </View>
 
       {/* Rincian Biaya & Catatan */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.cardHeaderTitle}>BIAYA & CATATAN</Text>
+      <View
+        style={[
+          styles.sectionCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.cardHeaderTitle, { color: colors.subtext }]}>BIAYA & CATATAN</Text>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.fieldLabel}>Total Harga (Rp)</Text>
-          <View style={styles.priceInputWrapper}>
-            <Text style={styles.currencyPrefix}>Rp</Text>
+          <Text style={[styles.fieldLabel, { color: colors.text }]}>Total Biaya (Rp)</Text>
+          <View
+            style={[
+              styles.priceInputWrapper,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.currencyPrefix, { color: colors.subtext }]}>Rp</Text>
             <TextInput
-              style={styles.priceInput}
+              style={[styles.priceInput, { color: colors.text }]}
               value={harga}
               onChangeText={setHarga}
               keyboardType="numeric"
@@ -359,9 +518,19 @@ export function OrderForm({
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.fieldLabel}>Catatan Tambahan (Opsional)</Text>
+          <Text style={[styles.fieldLabel, { color: colors.text }]}>
+            Catatan Tambahan (Opsional)
+          </Text>
           <TextInput
-            style={[styles.inputField, styles.multilineInput]}
+            style={[
+              styles.inputField,
+              styles.multilineInput,
+              {
+                backgroundColor: colors.background,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
             value={catatan}
             onChangeText={setCatatan}
             placeholder="Contoh: Baju putih dipisah, jangan disetrika kancingnya"
@@ -373,19 +542,35 @@ export function OrderForm({
       </View>
 
       {/* Foto Struk Laundry */}
-      <View style={styles.sectionCard}>
-        <Text style={styles.cardHeaderTitle}>FOTO STRUK / NOTA (OPSIONAL)</Text>
+      <View
+        style={[
+          styles.sectionCard,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.cardHeaderTitle, { color: colors.subtext }]}>
+          FOTO STRUK / NOTA (OPSIONAL)
+        </Text>
 
         {strukUri ? (
           <View style={styles.strukPreviewBox}>
             <Image source={{ uri: strukUri }} style={styles.strukImage} />
             <View style={styles.strukActions}>
-              <TouchableOpacity style={styles.strukActionBtn} onPress={handlePickStruk}>
+              <TouchableOpacity
+                style={[
+                  styles.strukActionBtn,
+                  { backgroundColor: colors.background, borderColor: colors.border },
+                ]}
+                onPress={handlePickStruk}
+              >
                 <Ionicons name="camera" size={16} color={colors.accent} />
-                <Text style={styles.strukActionText}>Ganti Foto</Text>
+                <Text style={[styles.strukActionText, { color: colors.accent }]}>Ganti Foto</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.strukActionBtn, { borderColor: '#FCA5A5' }]}
+                style={[
+                  styles.strukActionBtn,
+                  { backgroundColor: colors.background, borderColor: colors.danger },
+                ]}
                 onPress={handleRemoveStruk}
               >
                 <Ionicons name="trash" size={16} color={colors.danger} />
@@ -394,18 +579,35 @@ export function OrderForm({
             </View>
           </View>
         ) : (
-          <TouchableOpacity style={styles.strukPlaceholder} onPress={handlePickStruk}>
-            <View style={styles.strukIconCircle}>
+          <TouchableOpacity
+            style={[
+              styles.strukPlaceholder,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+            onPress={handlePickStruk}
+          >
+            <View style={[styles.strukIconCircle, { backgroundColor: colors.accentLight }]}>
               <Ionicons name="receipt-outline" size={24} color={colors.accent} />
             </View>
-            <Text style={styles.strukTitle}>Foto Struk / Nota Laundry</Text>
-            <Text style={styles.strukSubtitle}>Simpan bukti nota dan nomor cucian Anda</Text>
+            <Text style={[styles.strukTitle, { color: colors.text }]}>
+              Foto Struk / Nota Laundry
+            </Text>
+            <Text style={[styles.strukSubtitle, { color: colors.subtext }]}>
+              Simpan bukti nota dan nomor cucian Anda
+            </Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* Submit Button */}
-      <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} activeOpacity={0.8}>
+      <TouchableOpacity
+        style={[
+          styles.submitBtn,
+          { backgroundColor: colors.accent, shadowColor: colors.accent },
+        ]}
+        onPress={handleSubmit}
+        activeOpacity={0.8}
+      >
         <Ionicons name="checkmark-done" size={20} color="#FFFFFF" />
         <Text style={styles.submitBtnText}>{submitLabel}</Text>
       </TouchableOpacity>
@@ -421,22 +623,25 @@ export function OrderForm({
           style={[
             styles.modalSafeContainer,
             {
+              backgroundColor: colors.card,
               paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
               paddingBottom: safeBottomPadding,
             },
           ]}
         >
           {/* Header Modal */}
-          <View style={styles.modalHeader}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
             <View>
-              <Text style={styles.modalHeaderTitle}>Pilih Baju untuk Order</Text>
-              <Text style={styles.modalHeaderSubtitle}>
+              <Text style={[styles.modalHeaderTitle, { color: colors.text }]}>
+                Pilih Baju untuk Order
+              </Text>
+              <Text style={[styles.modalHeaderSubtitle, { color: colors.subtext }]}>
                 {selectedWardrobeIds.length} pakaian telah dipilih
               </Text>
             </View>
             <TouchableOpacity
               onPress={() => setWardrobeModalVisible(false)}
-              style={styles.modalCloseBtn}
+              style={[styles.modalCloseBtn, { backgroundColor: colors.background }]}
               activeOpacity={0.7}
             >
               <Ionicons name="close" size={22} color={colors.text} />
@@ -444,10 +649,15 @@ export function OrderForm({
           </View>
 
           {/* Search Bar */}
-          <View style={styles.modalSearchBox}>
+          <View
+            style={[
+              styles.modalSearchBox,
+              { backgroundColor: colors.background, borderColor: colors.border },
+            ]}
+          >
             <Ionicons name="search-outline" size={18} color={colors.subtext} />
             <TextInput
-              style={styles.modalSearchInput}
+              style={[styles.modalSearchInput, { color: colors.text }]}
               placeholder="Cari nama pakaian atau merk..."
               placeholderTextColor={colors.subtext}
               value={wardrobeSearch}
@@ -476,10 +686,24 @@ export function OrderForm({
                 return (
                   <TouchableOpacity
                     onPress={() => setSelectedCategoryFilter(isAll ? null : item.id)}
-                    style={[styles.modalChip, isSelected && styles.modalChipActive]}
+                    style={[
+                      styles.modalChip,
+                      {
+                        backgroundColor: isSelected ? colors.accent : colors.background,
+                        borderColor: isSelected ? colors.accent : colors.border,
+                      },
+                    ]}
                     activeOpacity={0.7}
                   >
-                    <Text style={[styles.modalChipText, isSelected && styles.modalChipTextActive]}>
+                    <Text
+                      style={[
+                        styles.modalChipText,
+                        {
+                          color: isSelected ? '#FFFFFF' : colors.subtext,
+                          fontWeight: isSelected ? '700' : '500',
+                        },
+                      ]}
+                    >
                       {item.nama_kategori}
                     </Text>
                   </TouchableOpacity>
@@ -505,27 +729,52 @@ export function OrderForm({
               const isChecked = selectedWardrobeIds.includes(item.id);
               return (
                 <TouchableOpacity
-                  style={[styles.modalItemCard, isChecked && styles.modalItemCardChecked]}
+                  style={[
+                    styles.modalItemCard,
+                    {
+                      backgroundColor: colors.card,
+                      borderColor: isChecked ? colors.accent : colors.border,
+                    },
+                    isChecked && {
+                      backgroundColor: isDark ? 'rgba(74, 222, 128, 0.1)' : '#F0FDF4',
+                    },
+                  ]}
                   onPress={() => toggleWardrobeSelect(item.id)}
                   activeOpacity={0.7}
                 >
                   {item.foto_uri ? (
                     <Image source={{ uri: item.foto_uri }} style={styles.modalItemThumb} />
                   ) : (
-                    <View style={[styles.modalItemThumb, styles.clothThumbEmpty]}>
+                    <View
+                      style={[
+                        styles.modalItemThumb,
+                        styles.clothThumbEmpty,
+                        { backgroundColor: isDark ? '#334155' : '#F3F4F6' },
+                      ]}
+                    >
                       <Ionicons name="shirt-outline" size={22} color={colors.subtext} />
                     </View>
                   )}
                   <View style={styles.modalItemInfo}>
-                    <Text style={styles.modalItemName} numberOfLines={1}>
+                    <Text
+                      style={[styles.modalItemName, { color: colors.text }]}
+                      numberOfLines={1}
+                    >
                       {item.nama_baju}
                     </Text>
                     <View style={styles.modalItemTagsRow}>
-                      <View style={styles.tagKategori}>
-                        <Text style={styles.tagKategoriText}>{item.nama_kategori}</Text>
+                      <View style={[styles.tagKategori, { backgroundColor: colors.accentLight }]}>
+                        <Text style={[styles.tagKategoriText, { color: colors.accent }]}>
+                          {item.nama_kategori}
+                        </Text>
                       </View>
                       {item.merk ? (
-                        <View style={styles.tagMerk}>
+                        <View
+                          style={[
+                            styles.tagMerk,
+                            { backgroundColor: isDark ? 'rgba(2, 132, 199, 0.25)' : '#E0F2FE' },
+                          ]}
+                        >
                           <Ionicons name="pricetag" size={10} color="#0284C7" />
                           <Text style={styles.tagMerkText}>{item.merk}</Text>
                         </View>
@@ -543,18 +792,32 @@ export function OrderForm({
           />
 
           {/* Modal Footer Actions */}
-          <View style={[styles.modalFooter, { paddingBottom: safeBottomPadding }]}>
+          <View
+            style={[
+              styles.modalFooter,
+              {
+                backgroundColor: colors.card,
+                borderTopColor: colors.border,
+                paddingBottom: safeBottomPadding,
+              },
+            ]}
+          >
             <TouchableOpacity
-              style={styles.modalAddNewBtn}
+              style={[styles.modalAddNewBtn, { backgroundColor: colors.accentLight }]}
               onPress={() => setShowAddNewBajuModal(true)}
               activeOpacity={0.8}
             >
               <Ionicons name="add-circle" size={18} color={colors.accent} />
-              <Text style={styles.modalAddNewText}>Tambah Baju Baru</Text>
+              <Text style={[styles.modalAddNewText, { color: colors.accent }]}>
+                Tambah Baju Baru
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.modalDoneBtn}
+              style={[
+                styles.modalDoneBtn,
+                { backgroundColor: colors.accent, shadowColor: colors.accent },
+              ]}
               onPress={() => setWardrobeModalVisible(false)}
               activeOpacity={0.85}
             >
@@ -574,21 +837,24 @@ export function OrderForm({
             style={[
               styles.modalSafeContainer,
               {
+                backgroundColor: colors.card,
                 paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
                 paddingBottom: safeBottomPadding,
               },
             ]}
           >
-            <View style={styles.modalHeader}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
               <View>
-                <Text style={styles.modalHeaderTitle}>Tambah Baju ke Lemari</Text>
-                <Text style={styles.modalHeaderSubtitle}>
+                <Text style={[styles.modalHeaderTitle, { color: colors.text }]}>
+                  Tambah Baju ke Lemari
+                </Text>
+                <Text style={[styles.modalHeaderSubtitle, { color: colors.subtext }]}>
                   Baju baru akan otomatis dipilih untuk order ini
                 </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setShowAddNewBajuModal(false)}
-                style={styles.modalCloseBtn}
+                style={[styles.modalCloseBtn, { backgroundColor: colors.background }]}
               >
                 <Ionicons name="close" size={22} color={colors.text} />
               </TouchableOpacity>
@@ -612,7 +878,6 @@ export function OrderForm({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     padding: spacing.md,
@@ -622,11 +887,9 @@ const styles = StyleSheet.create({
   placeCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
     shadowColor: '#000',
     shadowOpacity: 0.04,
     shadowRadius: 4,
@@ -636,7 +899,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#E6F4FE',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.sm,
@@ -646,43 +908,54 @@ const styles = StyleSheet.create({
   },
   placeLabel: {
     fontSize: 11,
-    color: colors.subtext,
     textTransform: 'uppercase',
     fontWeight: '600',
   },
   placeName: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
     marginTop: 2,
   },
   changePlaceBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.sm,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   changePlaceText: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.accent,
   },
   sectionCard: {
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.sm,
   },
   cardHeaderTitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.subtext,
     letterSpacing: 0.5,
+    marginBottom: 2,
+  },
+  presetButtonsRow: {
+    flexDirection: 'row',
+    gap: 6,
     marginBottom: 4,
+  },
+  presetBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 8,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+  },
+  presetBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -697,17 +970,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.text,
   },
   countBadge: {
-    backgroundColor: '#E6F4FE',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: radius.sm,
   },
   countBadgeText: {
     fontSize: 11,
-    color: colors.accent,
     fontWeight: '600',
   },
   pickClothesBtn: {
@@ -717,12 +987,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.sm,
-    backgroundColor: '#E6F4FE',
   },
   pickClothesText: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.accent,
   },
   selectedClothesList: {
     gap: 6,
@@ -731,12 +999,10 @@ const styles = StyleSheet.create({
   selectedClothRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.background,
     borderRadius: radius.md,
     padding: 8,
     gap: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   clothThumb: {
     width: 44,
@@ -747,7 +1013,6 @@ const styles = StyleSheet.create({
   clothThumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3F4F6',
   },
   clothInfo: {
     flex: 1,
@@ -756,7 +1021,6 @@ const styles = StyleSheet.create({
   clothName: {
     fontSize: 13,
     fontWeight: '700',
-    color: colors.text,
   },
   clothTagsRow: {
     flexDirection: 'row',
@@ -764,21 +1028,18 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   tagKategori: {
-    backgroundColor: '#E6F4FE',
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
   },
   tagKategoriText: {
     fontSize: 10,
-    color: colors.accent,
     fontWeight: '600',
   },
   tagMerk: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    backgroundColor: '#E0F2FE',
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 4,
@@ -796,17 +1057,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.lg,
     borderWidth: 1.5,
-    borderColor: '#E5E7EB',
     borderStyle: 'dashed',
     borderRadius: radius.sm,
     gap: 4,
-    backgroundColor: colors.background,
   },
   emptyIconCircle: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#E6F4FE',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
@@ -814,11 +1072,9 @@ const styles = StyleSheet.create({
   emptyClothesText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text,
   },
   emptyClothesSub: {
     fontSize: 11,
-    color: colors.subtext,
   },
   dateRow: {
     flexDirection: 'row',
@@ -831,22 +1087,18 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.text,
   },
   dateButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.background,
     borderRadius: radius.sm,
     paddingHorizontal: 12,
     paddingVertical: 12,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   dateValueText: {
     fontSize: 13,
-    color: '#1A1A1A',
     fontWeight: '600',
   },
   clearSelesaiBtn: {
@@ -858,7 +1110,6 @@ const styles = StyleSheet.create({
   },
   clearSelesaiText: {
     fontSize: 12,
-    color: colors.danger,
     fontWeight: '500',
   },
   datePickerOverlay: {
@@ -871,9 +1122,9 @@ const styles = StyleSheet.create({
   datePickerModalCard: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: '#FFFFFF',
     borderRadius: radius.lg,
     padding: spacing.md,
+    borderWidth: 1,
     shadowColor: '#000',
     shadowOpacity: 0.15,
     shadowRadius: 10,
@@ -885,18 +1136,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     marginBottom: spacing.sm,
   },
   datePickerTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#1A1A1A',
   },
   datePickerDoneText: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.accent,
   },
   inputGroup: {
     gap: 4,
@@ -904,34 +1152,27 @@ const styles = StyleSheet.create({
   priceInputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.background,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: 12,
   },
   currencyPrefix: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.subtext,
     marginRight: 6,
   },
   priceInput: {
     flex: 1,
     paddingVertical: 12,
     fontSize: 15,
-    color: colors.text,
     fontWeight: '600',
   },
   inputField: {
-    backgroundColor: colors.background,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 12,
     fontSize: 14,
-    color: colors.text,
   },
   multilineInput: {
     minHeight: 70,
@@ -959,20 +1200,15 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
   },
   strukActionText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.accent,
   },
   strukPlaceholder: {
     height: 120,
     borderRadius: radius.sm,
-    backgroundColor: colors.background,
     borderWidth: 1.5,
-    borderColor: '#D1D5DB',
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
@@ -982,28 +1218,24 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#E6F4FE',
     alignItems: 'center',
     justifyContent: 'center',
   },
   strukTitle: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text,
   },
   strukSubtitle: {
     fontSize: 11,
-    color: colors.subtext,
   },
   submitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 15,
-    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 4,
@@ -1015,7 +1247,6 @@ const styles = StyleSheet.create({
   },
   modalSafeContainer: {
     flex: 1,
-    backgroundColor: colors.card,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1023,42 +1254,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.card,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   modalHeaderTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: colors.text,
   },
   modalHeaderSubtitle: {
     fontSize: 12,
-    color: colors.subtext,
     marginTop: 2,
   },
   modalCloseBtn: {
     padding: 6,
     borderRadius: radius.sm,
-    backgroundColor: colors.background,
   },
   modalSearchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.background,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     marginHorizontal: spacing.md,
     marginTop: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   modalSearchInput: {
     flex: 1,
     paddingVertical: 10,
     fontSize: 14,
-    color: colors.text,
   },
   modalChipsRow: {
     gap: 6,
@@ -1069,22 +1292,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.lg,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  modalChipActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
   },
   modalChipText: {
     fontSize: 12,
-    color: colors.subtext,
-    fontWeight: '500',
-  },
-  modalChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   modalWardrobeList: {
     padding: spacing.md,
@@ -1094,16 +1305,10 @@ const styles = StyleSheet.create({
   modalItemCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.sm,
     gap: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  modalItemCardChecked: {
-    borderColor: colors.accent,
-    backgroundColor: '#F0FDF4',
   },
   modalItemThumb: {
     width: 48,
@@ -1118,7 +1323,6 @@ const styles = StyleSheet.create({
   modalItemName: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.text,
   },
   modalItemTagsRow: {
     flexDirection: 'row',
@@ -1135,9 +1339,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
-    backgroundColor: colors.card,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   modalAddNewBtn: {
     flex: 1,
@@ -1147,12 +1349,10 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 13,
     borderRadius: radius.md,
-    backgroundColor: '#E6F4FE',
   },
   modalAddNewText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.accent,
   },
   modalDoneBtn: {
     flex: 1,
@@ -1160,8 +1360,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 13,
     borderRadius: radius.md,
-    backgroundColor: colors.accent,
-    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 5,
     elevation: 3,
