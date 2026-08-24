@@ -5,7 +5,29 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initDatabase } from '../db/schema';
 import { requestNotificationPermission } from '../lib/notifications';
+import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { colors } from '../constants/theme';
+
+function AppNavigation() {
+  const { colors: currentColors, isDark } = useTheme();
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: currentColors.background },
+          headerShadowVisible: false,
+          headerTintColor: currentColors.text,
+          headerTitleStyle: { fontWeight: '700' },
+          contentStyle: { backgroundColor: currentColors.background },
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      </Stack>
+    </>
+  );
+}
 
 export default function RootLayout() {
   const [ready, setReady] = useState(false);
@@ -32,18 +54,9 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.background },
-          headerShadowVisible: false,
-          headerTintColor: colors.text,
-          headerTitleStyle: { fontWeight: '700' },
-          contentStyle: { backgroundColor: colors.background },
-        }}
-      >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
+      <ThemeProvider>
+        <AppNavigation />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

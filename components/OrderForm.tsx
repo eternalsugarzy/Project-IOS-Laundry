@@ -13,7 +13,7 @@ import {
   FlatList,
   Alert,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing } from '../constants/theme';
@@ -67,6 +67,10 @@ export function OrderForm({
   onChangePlace?: () => void;
   showWardrobePicker?: boolean;
 }) {
+  const insets = useSafeAreaInsets();
+  const safeTopPadding = Math.max(insets.top, Platform.OS === 'ios' ? 52 : 24);
+  const safeBottomPadding = Math.max(insets.bottom, Platform.OS === 'ios' ? 24 : 16);
+
   const [mulai, setMulai] = useState(initial ? fromISO(initial.tanggal_mulai) : new Date());
   const [selesai, setSelesai] = useState<Date | null>(
     initial?.tanggal_selesai ? fromISO(initial.tanggal_selesai) : null
@@ -406,13 +410,22 @@ export function OrderForm({
         <Text style={styles.submitBtnText}>{submitLabel}</Text>
       </TouchableOpacity>
 
-      {/* Modal Multi-Select Baju dengan SafeAreaView iPhone 16 */}
+      {/* Modal Multi-Select Baju dengan Safe Area Fix Permanen */}
       <Modal
         visible={wardrobeModalVisible}
         animationType="slide"
+        presentationStyle="pageSheet"
         onRequestClose={() => setWardrobeModalVisible(false)}
       >
-        <SafeAreaView style={styles.modalSafeContainer} edges={['top', 'bottom']}>
+        <View
+          style={[
+            styles.modalSafeContainer,
+            {
+              paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
+              paddingBottom: safeBottomPadding,
+            },
+          ]}
+        >
           {/* Header Modal */}
           <View style={styles.modalHeader}>
             <View>
@@ -424,6 +437,7 @@ export function OrderForm({
             <TouchableOpacity
               onPress={() => setWardrobeModalVisible(false)}
               style={styles.modalCloseBtn}
+              activeOpacity={0.7}
             >
               <Ionicons name="close" size={22} color={colors.text} />
             </TouchableOpacity>
@@ -529,7 +543,7 @@ export function OrderForm({
           />
 
           {/* Modal Footer Actions */}
-          <View style={styles.modalFooter}>
+          <View style={[styles.modalFooter, { paddingBottom: safeBottomPadding }]}>
             <TouchableOpacity
               style={styles.modalAddNewBtn}
               onPress={() => setShowAddNewBajuModal(true)}
@@ -547,19 +561,30 @@ export function OrderForm({
               <Text style={styles.modalDoneText}>Selesai ({selectedWardrobeIds.length})</Text>
             </TouchableOpacity>
           </View>
-        </SafeAreaView>
+        </View>
 
         {/* Sub-modal untuk Tambah Baju Baru dari Dalam Picker */}
         <Modal
           visible={showAddNewBajuModal}
           animationType="slide"
+          presentationStyle="pageSheet"
           onRequestClose={() => setShowAddNewBajuModal(false)}
         >
-          <SafeAreaView style={styles.modalSafeContainer} edges={['top', 'bottom']}>
+          <View
+            style={[
+              styles.modalSafeContainer,
+              {
+                paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
+                paddingBottom: safeBottomPadding,
+              },
+            ]}
+          >
             <View style={styles.modalHeader}>
               <View>
                 <Text style={styles.modalHeaderTitle}>Tambah Baju ke Lemari</Text>
-                <Text style={styles.modalHeaderSubtitle}>Baju baru akan otomatis dipilih untuk order ini</Text>
+                <Text style={styles.modalHeaderSubtitle}>
+                  Baju baru akan otomatis dipilih untuk order ini
+                </Text>
               </View>
               <TouchableOpacity
                 onPress={() => setShowAddNewBajuModal(false)}
@@ -577,7 +602,7 @@ export function OrderForm({
                 setShowAddNewBajuModal(false);
               }}
             />
-          </SafeAreaView>
+          </View>
         </Modal>
       </Modal>
     </ScrollView>
@@ -990,7 +1015,7 @@ const styles = StyleSheet.create({
   },
   modalSafeContainer: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.card,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -1021,7 +1046,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
+    backgroundColor: colors.background,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     marginHorizontal: spacing.md,
@@ -1044,7 +1069,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.lg,
-    backgroundColor: colors.card,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -1064,7 +1089,7 @@ const styles = StyleSheet.create({
   modalWardrobeList: {
     padding: spacing.md,
     gap: spacing.sm,
-    paddingBottom: 90,
+    paddingBottom: 100,
   },
   modalItemCard: {
     flexDirection: 'row',
@@ -1108,7 +1133,8 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
     backgroundColor: colors.card,
     borderTopWidth: 1,
     borderTopColor: colors.border,
