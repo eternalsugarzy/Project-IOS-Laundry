@@ -58,9 +58,17 @@ export default function OrderItemDetailScreen() {
 
         <View style={styles.infoSection}>
           <Text style={styles.nama}>{item.nama_baju}</Text>
-          <View style={styles.categoryBadge}>
-            <Ionicons name="pricetag-outline" size={14} color={colors.accent} />
-            <Text style={styles.categoryText}>{item.nama_kategori}</Text>
+          <View style={styles.badgesRow}>
+            <View style={styles.categoryBadge}>
+              <Ionicons name="pricetag-outline" size={13} color={colors.accent} />
+              <Text style={styles.categoryText}>{item.nama_kategori}</Text>
+            </View>
+            {item.merk ? (
+              <View style={styles.brandBadge}>
+                <Ionicons name="pricetag" size={11} color="#0284C7" />
+                <Text style={styles.brandText}>{item.merk}</Text>
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.statusRow}>
@@ -149,6 +157,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.text,
   },
+  badgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
   categoryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -163,6 +177,20 @@ const styles = StyleSheet.create({
     color: colors.accent,
     fontWeight: '600',
     fontSize: 13,
+  },
+  brandBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E0F2FE',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+  },
+  brandText: {
+    color: '#0284C7',
+    fontWeight: '600',
+    fontSize: 12,
   },
   statusRow: {
     flexDirection: 'row',

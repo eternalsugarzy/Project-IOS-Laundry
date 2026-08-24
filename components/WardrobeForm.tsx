@@ -28,6 +28,7 @@ export function WardrobeForm({
 }) {
   const [categories, setCategories] = useState<Category[]>(() => getAllCategories());
   const [nama, setNama] = useState(initial?.nama_baju ?? '');
+  const [merk, setMerk] = useState(initial?.merk ?? '');
   const [categoryId, setCategoryId] = useState<number | null>(
     initial?.category_id ?? categories[0]?.id ?? null
   );
@@ -57,8 +58,8 @@ export function WardrobeForm({
   }
 
   function handleSubmit() {
-    const trimmed = nama.trim();
-    if (!trimmed) {
+    const trimmedNama = nama.trim();
+    if (!trimmedNama) {
       Alert.alert('Perhatian', 'Nama baju tidak boleh kosong.');
       return;
     }
@@ -68,7 +69,8 @@ export function WardrobeForm({
     }
 
     onSubmit({
-      nama_baju: trimmed,
+      nama_baju: trimmedNama,
+      merk: merk.trim() || null,
       category_id: categoryId,
       foto_uri: fotoUri,
     });
@@ -83,7 +85,19 @@ export function WardrobeForm({
           style={styles.input}
           value={nama}
           onChangeText={setNama}
-          placeholder="Contoh: Kemeja Putih Uniqlo, Celana Jeans Levis"
+          placeholder="Contoh: Kemeja Formal Putih, Kaos Oversize"
+          placeholderTextColor={colors.subtext}
+        />
+      </View>
+
+      {/* Input Merk Pakaian */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Merk / Brand (Opsional)</Text>
+        <TextInput
+          style={styles.input}
+          value={merk}
+          onChangeText={setMerk}
+          placeholder="Contoh: Uniqlo, Zara, H&M, Erigo, Nike"
           placeholderTextColor={colors.subtext}
         />
       </View>
@@ -111,7 +125,7 @@ export function WardrobeForm({
             <View style={styles.photoActions}>
               <TouchableOpacity style={styles.photoActionBtn} onPress={handlePickPhoto}>
                 <Ionicons name="camera" size={16} color={colors.accent} />
-                <Text style={styles.photoActionText}>Ganti</Text>
+                <Text style={styles.photoActionText}>Ganti Foto</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.photoActionBtn, { borderColor: '#FCA5A5' }]}
@@ -123,7 +137,7 @@ export function WardrobeForm({
             </View>
           </View>
         ) : (
-          <TouchableOpacity style={styles.photoPlaceholder} onPress={handlePickPhoto}>
+          <TouchableOpacity style={styles.photoPlaceholder} onPress={handlePickPhoto} activeOpacity={0.7}>
             <View style={styles.cameraIconCircle}>
               <Ionicons name="camera-outline" size={26} color={colors.accent} />
             </View>

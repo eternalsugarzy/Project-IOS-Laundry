@@ -7,6 +7,7 @@ export interface WardrobeItem {
   category_id: number;
   nama_kategori: string;
   foto_uri: string | null;
+  merk: string | null;
   created_at: string;
 }
 
@@ -14,6 +15,7 @@ export interface WardrobeInput {
   nama_baju: string;
   category_id: number;
   foto_uri: string | null;
+  merk: string | null;
 }
 
 const SELECT = `
@@ -28,8 +30,8 @@ export function getAllWardrobe(): WardrobeItem[] {
 
 export function searchWardrobe(query: string): WardrobeItem[] {
   return db.getAllSync<WardrobeItem>(
-    `${SELECT} WHERE w.nama_baju LIKE ? ORDER BY w.nama_baju`,
-    [`%${query}%`]
+    `${SELECT} WHERE w.nama_baju LIKE ? OR w.merk LIKE ? ORDER BY w.nama_baju`,
+    [`%${query}%`, `%${query}%`]
   );
 }
 
@@ -37,11 +39,18 @@ export function getWardrobeById(id: number): WardrobeItem | null {
   return db.getFirstSync<WardrobeItem>(`${SELECT} WHERE w.id = ?`, [id]);
 }
 
+export function getAllBrands(): string[] {
+  const rows = db.getAllSync<{ merk: string }>(
+    `SELECT DISTINCT merk FROM laundry_wardrobe WHERE merk IS NOT NULL AND TRIM(merk) != '' ORDER BY merk ASC`
+  );
+  return rows.map((r) => r.merk);
+}
+
 export function createWardrobeItem(input: WardrobeInput): WardrobeItem {
   const created_at = new Date().toISOString();
   const result = db.runSync(
-    'INSERT INTO laundry_wardrobe (nama_baju, category_id, foto_uri, created_at) VALUES (?, ?, ?, ?)',
-    [input.nama_baju, input.category_id, input.foto_uri, created_at]
+    'INSERT INTO laundry_wardrobe (nama_baju, category_id, foto_uri, merk, created_at) VALUES (?, ?, ?, ?, ?)',
+    [input.nama_baju, input.category_id, input.foto_uri, input.merk?.trim() || null, created_at]
   );
   const created = getWardrobeById(result.lastInsertRowId);
   if (!created) throw new Error('Gagal membuat baju baru.');
@@ -50,8 +59,8 @@ export function createWardrobeItem(input: WardrobeInput): WardrobeItem {
 
 export function updateWardrobeItem(id: number, input: WardrobeInput): void {
   db.runSync(
-    'UPDATE laundry_wardrobe SET nama_baju = ?, category_id = ?, foto_uri = ? WHERE id = ?',
-    [input.nama_baju, input.category_id, input.foto_uri, id]
+    'UPDATE laundry_wardrobe SET nama_baju = ?, category_id = ?, foto_uri = ?, merk = ? WHERE id = ?',
+    [input.nama_baju, input.category_id, input.foto_uri, input.merk?.trim() || null, id]
   );
 }
 

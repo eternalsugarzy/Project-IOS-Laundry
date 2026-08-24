@@ -11,6 +11,7 @@ export interface OrderItem {
   category_id: number;
   nama_kategori: string;
   foto_uri: string | null;
+  merk: string | null;
   status_pengambilan: PickupStatus;
 }
 
@@ -18,13 +19,16 @@ export interface ItemEditInput {
   nama_baju: string;
   category_id: number;
   foto_uri: string | null;
+  merk: string | null;
 }
 
 export interface LostItem {
   id: number;
   nama_baju: string;
+  category_id: number;
   nama_kategori: string;
   foto_uri: string | null;
+  merk: string | null;
   tanggal_mulai: string;
   nama_tempat: string;
 }
@@ -45,31 +49,35 @@ export function getItemById(id: number): OrderItem | null {
 
 export function addItemsToOrder(orderId: number, wardrobeIds: number[]): void {
   for (const wardrobeId of wardrobeIds) {
-    const wardrobe = db.getFirstSync<{ nama_baju: string; category_id: number; foto_uri: string | null }>(
-      'SELECT nama_baju, category_id, foto_uri FROM laundry_wardrobe WHERE id = ?',
+    const wardrobe = db.getFirstSync<{
+      nama_baju: string;
+      category_id: number;
+      foto_uri: string | null;
+      merk: string | null;
+    }>(
+      'SELECT nama_baju, category_id, foto_uri, merk FROM laundry_wardrobe WHERE id = ?',
       [wardrobeId]
     );
     if (!wardrobe) continue;
     db.runSync(
-      `INSERT INTO laundry_items (order_id, wardrobe_id, nama_baju, category_id, foto_uri, status_pengambilan)
-       VALUES (?, ?, ?, ?, ?, 'belum_dicek')`,
-      [orderId, wardrobeId, wardrobe.nama_baju, wardrobe.category_id, wardrobe.foto_uri]
+      `INSERT INTO laundry_items (order_id, wardrobe_id, nama_baju, category_id, foto_uri, merk, status_pengambilan)
+       VALUES (?, ?, ?, ?, ?, ?, 'belum_dicek')`,
+      [orderId, wardrobeId, wardrobe.nama_baju, wardrobe.category_id, wardrobe.foto_uri, wardrobe.merk]
     );
   }
 }
 
 export function updateItem(id: number, input: ItemEditInput): void {
-  db.runSync('UPDATE laundry_items SET nama_baju = ?, category_id = ?, foto_uri = ? WHERE id = ?', [
+  db.runSync('UPDATE laundry_items SET nama_baju = ?, category_id = ?, foto_uri = ?, merk = ? WHERE id = ?', [
     input.nama_baju,
     input.category_id,
     input.foto_uri,
+    input.merk?.trim() || null,
     id,
   ]);
 }
 
 export function removeItemFromOrder(id: number): void {
-  // foto_uri sengaja TIDAK dihapus di sini: path yang sama masih mungkin
-  // dipakai laundry_wardrobe atau order lain yang snapshot baju yang sama.
   db.runSync('DELETE FROM laundry_items WHERE id = ?', [id]);
 }
 
@@ -83,7 +91,7 @@ export function setPickupResult(orderId: number, keptItemIds: number[]): void {
 
 export function getAllLostItems(): LostItem[] {
   return db.getAllSync<LostItem>(`
-    SELECT i.id, i.nama_baju, c.nama_kategori as nama_kategori, i.foto_uri,
+    SELECT i.id, i.nama_baju, i.category_id, c.nama_kategori as nama_kategori, i.foto_uri, i.merk,
            o.tanggal_mulai, p.nama_tempat as nama_tempat
     FROM laundry_items i
     JOIN laundry_categories c ON c.id = i.category_id

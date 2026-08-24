@@ -26,6 +26,12 @@ export interface OrderInput {
   foto_struk_uri: string | null;
 }
 
+export interface SpendingSummary {
+  totalSpent: number;
+  orderCount: number;
+  avgPerOrder: number;
+}
+
 const SELECT = `
   SELECT o.*, p.nama_tempat as nama_tempat
   FROM laundry_orders o
@@ -46,9 +52,9 @@ export function queryOrders(filter: { search?: string; status?: OrderStatus } = 
   }
   if (filter.search) {
     clauses.push(
-      '(p.nama_tempat LIKE ? OR EXISTS (SELECT 1 FROM laundry_items i WHERE i.order_id = o.id AND i.nama_baju LIKE ?))'
+      '(p.nama_tempat LIKE ? OR EXISTS (SELECT 1 FROM laundry_items i WHERE i.order_id = o.id AND (i.nama_baju LIKE ? OR i.merk LIKE ?)))'
     );
-    params.push(`%${filter.search}%`, `%${filter.search}%`);
+    params.push(`%${filter.search}%`, `%${filter.search}%`, `%${filter.search}%`);
   }
 
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
@@ -117,4 +123,78 @@ export function deleteOrder(id: number): { deletedStrukUri: string | null } {
   if (!order) throw new Error('Order tidak ditemukan.');
   db.runSync('DELETE FROM laundry_orders WHERE id = ?', [id]);
   return { deletedStrukUri: order.foto_struk_uri };
+}
+
+// Perhitungan Pengeluaran Mingguan untuk Home Tab
+export function getWeeklySpendingSummary(): SpendingSummary {
+  const now = new Date();
+  const day = now.getDay(); // 0 is Sunday
+  const diff = now.getDate() - day + (day === 0 ? -6 : 1); // Monday
+  const monday = new Date(now.setDate(diff));
+  const startISO = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const endISO = `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, '0')}-${String(sunday.getDate()).padStart(2, '0')}`;
+
+  const row = db.getFirstSync<{ total: number | null; count: number }>(
+    `SELECT SUM(harga_total) as total, COUNT(*) as count
+     FROM laundry_orders
+     WHERE tanggal_mulai BETWEEN ? AND ?`,
+    [startISO, endISO]
+  );
+
+  const totalSpent = row?.total ?? 0;
+  const orderCount = row?.count ?? 0;
+  const avgPerOrder = orderCount > 0 ? Math.round(totalSpent / orderCount) : 0;
+
+  return { totalSpent, orderCount, avgPerOrder };
+}
+
+// Perhitungan Pengeluaran Fleksibel untuk Pengaturan Tab
+export function getFilteredSpendingSummary(
+  filterType: 'hari_ini' | 'minggu_ini' | 'bulan_ini' | 'tahun_ini' | 'semua',
+  targetDate?: Date
+): SpendingSummary {
+  const ref = targetDate ?? new Date();
+  let whereClause = '';
+  const params: string[] = [];
+
+  if (filterType === 'hari_ini') {
+    const iso = `${ref.getFullYear()}-${String(ref.getMonth() + 1).padStart(2, '0')}-${String(ref.getDate()).padStart(2, '0')}`;
+    whereClause = 'WHERE tanggal_mulai = ?';
+    params.push(iso);
+  } else if (filterType === 'minggu_ini') {
+    const d = new Date(ref);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(d.setDate(diff));
+    const startISO = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    const endISO = `${sunday.getFullYear()}-${String(sunday.getMonth() + 1).padStart(2, '0')}-${String(sunday.getDate()).padStart(2, '0')}`;
+
+    whereClause = 'WHERE tanggal_mulai BETWEEN ? AND ?';
+    params.push(startISO, endISO);
+  } else if (filterType === 'bulan_ini') {
+    const monthPrefix = `${ref.getFullYear()}-${String(ref.getMonth() + 1).padStart(2, '0')}%`;
+    whereClause = 'WHERE tanggal_mulai LIKE ?';
+    params.push(monthPrefix);
+  } else if (filterType === 'tahun_ini') {
+    const yearPrefix = `${ref.getFullYear()}%`;
+    whereClause = 'WHERE tanggal_mulai LIKE ?';
+    params.push(yearPrefix);
+  }
+
+  const row = db.getFirstSync<{ total: number | null; count: number }>(
+    `SELECT SUM(harga_total) as total, COUNT(*) as count FROM laundry_orders ${whereClause}`,
+    params
+  );
+
+  const totalSpent = row?.total ?? 0;
+  const orderCount = row?.count ?? 0;
+  const avgPerOrder = orderCount > 0 ? Math.round(totalSpent / orderCount) : 0;
+
+  return { totalSpent, orderCount, avgPerOrder };
 }

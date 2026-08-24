@@ -1,6 +1,6 @@
 import { db } from './client';
 
-const CURRENT_VERSION = 1;
+const CURRENT_VERSION = 2;
 const SEED_CATEGORIES = ['Baju', 'Celana', 'Jaket', 'Lainnya'];
 
 export function initDatabase(): void {
@@ -9,7 +9,7 @@ export function initDatabase(): void {
   const row = db.getFirstSync<{ user_version: number }>('PRAGMA user_version');
   const version = row?.user_version ?? 0;
 
-  if (version < CURRENT_VERSION) {
+  if (version < 1) {
     db.execSync(`
       CREATE TABLE IF NOT EXISTS laundry_categories (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,6 +31,7 @@ export function initDatabase(): void {
         nama_baju TEXT NOT NULL,
         category_id INTEGER NOT NULL REFERENCES laundry_categories(id),
         foto_uri TEXT,
+        merk TEXT,
         created_at TEXT NOT NULL
       );
 
@@ -54,6 +55,7 @@ export function initDatabase(): void {
         nama_baju TEXT NOT NULL,
         category_id INTEGER NOT NULL REFERENCES laundry_categories(id),
         foto_uri TEXT,
+        merk TEXT,
         status_pengambilan TEXT NOT NULL DEFAULT 'belum_dicek'
       );
 
@@ -71,7 +73,25 @@ export function initDatabase(): void {
         db.runSync('INSERT INTO laundry_categories (nama_kategori) VALUES (?)', [nama]);
       }
     }
-
-    db.execSync(`PRAGMA user_version = ${CURRENT_VERSION};`);
   }
+
+  // Migrasi Versi 2: Tambah kolom merk ke laundry_wardrobe & laundry_items
+  if (version < 2) {
+    try {
+      db.execSync(`
+        ALTER TABLE laundry_wardrobe ADD COLUMN merk TEXT;
+      `);
+    } catch {
+      // Kolom mungkin sudah ada jika table baru dibuat
+    }
+    try {
+      db.execSync(`
+        ALTER TABLE laundry_items ADD COLUMN merk TEXT;
+      `);
+    } catch {
+      // Kolom mungkin sudah ada jika table baru dibuat
+    }
+  }
+
+  db.execSync(`PRAGMA user_version = ${CURRENT_VERSION};`);
 }

@@ -7,12 +7,17 @@ import {
   StyleSheet,
   TouchableOpacity,
   Alert,
-  Switch,
+  Modal,
+  Platform,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { colors, spacing, radius } from '../../constants/theme';
 import { db } from '../../db/client';
+import { getFilteredSpendingSummary, SpendingSummary } from '../../db/orders';
+
+type SpendingFilterType = 'hari_ini' | 'minggu_ini' | 'bulan_ini' | 'tahun_ini' | 'semua';
 
 interface AppStats {
   totalOrders: number;
@@ -29,7 +34,16 @@ export default function PengaturanScreen() {
     totalCategories: 0,
   });
 
-  const loadStats = useCallback(() => {
+  const [spendingFilter, setSpendingFilter] = useState<SpendingFilterType>('bulan_ini');
+  const [targetDate, setTargetDate] = useState<Date>(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [spending, setSpending] = useState<SpendingSummary>({
+    totalSpent: 0,
+    orderCount: 0,
+    avgPerOrder: 0,
+  });
+
+  const loadData = useCallback(() => {
     try {
       const orders = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_orders')?.c ?? 0;
       const wardrobe = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_wardrobe')?.c ?? 0;
@@ -42,47 +56,227 @@ export default function PengaturanScreen() {
         totalPlaces: places,
         totalCategories: categories,
       });
+
+      // Load spending summary with active filter
+      setSpending(getFilteredSpendingSummary(spendingFilter, targetDate));
     } catch {
       // ignore
     }
-  }, []);
+  }, [spendingFilter, targetDate]);
 
-  useFocusEffect(useCallback(() => {
-    loadStats();
-  }, [loadStats]));
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   function handleAboutApp() {
     Alert.alert(
-      'Tentang Aplikasi',
-      'Laundry Tracker adalah aplikasi pencatatan laundry pribadi offline yang memudahkan Anda melacak pakaian yang sedang dicuci, tempat laundry langganan, dan checklist pengambilan baju agar tidak ada yang tertinggal atau hilang.',
+      'Tentang Laundry Tracker',
+      'Laundry Tracker adalah aplikasi pencatatan laundry pribadi offline yang dirancang khusus untuk memonitor seluruh aktivitas laundry, melacak pakaian berharga berdasarkan merk dan kategori, mengontrol pengeluaran biaya laundry, serta mencegah pakaian hilang dengan sistem checklist cerdas.',
       [{ text: 'Tutup', style: 'default' }]
     );
   }
 
   function handleStorageInfo() {
     Alert.alert(
-      'Penyimpanan Lokal',
-      'Seluruh data pakaian, tempat laundry, order, dan foto struk tersimpan secara lokal di memori HP Anda menggunakan SQLite dan File System. Tidak memerlukan internet dan data Anda 100% aman.',
+      'Penyimpanan Offline (SQLite)',
+      'Aplikasi ini 100% offline dan mandiri. Seluruh data transaksi, lemari baju, tempat laundry, dan foto nota disimpan langsung di memori lokal iPhone Anda menggunakan database SQLite dan File System internal.',
       [{ text: 'Mengerti', style: 'default' }]
+    );
+  }
+
+  function handleChangelog() {
+    Alert.alert(
+      'Catatan Rilis v1.1.0',
+      '• Penambahan kolom Merk/Brand pada CRUD Baju\n• Filter Pakaian berdasarkan Merk & Kategori\n• Banner Pengeluaran Mingguan di Home\n• Analisis Pengeluaran Fleksibel (Hari, Minggu, Bulan, Tahun)\n• Perbaikan kontras Date Picker iOS\n• Optimasi layout untuk iPhone 16 Base Model',
+      [{ text: 'Keren!', style: 'default' }]
     );
   }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Header Profile / App Brand Card */}
+      {/* Brand Card & Developer Profile Card */}
       <View style={styles.brandCard}>
         <View style={styles.logoCircle}>
           <Ionicons name="shirt" size={32} color="#FFFFFF" />
         </View>
         <Text style={styles.appName}>Laundry Tracker</Text>
-        <Text style={styles.appTagline}>Catatan Laundry Pribadi Offline</Text>
-        <View style={styles.versionBadge}>
-          <Text style={styles.versionText}>v1.0.0 (Expo SDK 54)</Text>
+        <Text style={styles.appTagline}>Aplikasi Catatan Laundry Pribadi Offline</Text>
+
+        <View style={styles.badgeRow}>
+          <View style={styles.versionBadge}>
+            <Text style={styles.versionText}>v1.1.0 (Terbaru)</Text>
+          </View>
+          <View style={[styles.versionBadge, { backgroundColor: '#DCFCE7' }]}>
+            <Text style={[styles.versionText, { color: '#16A34A' }]}>100% Offline</Text>
+          </View>
+        </View>
+
+        <View style={styles.creatorCard}>
+          <View style={styles.creatorAvatar}>
+            <Ionicons name="person" size={18} color={colors.accent} />
+          </View>
+          <View style={styles.creatorInfo}>
+            <Text style={styles.creatorLabel}>PEMBUAT & PENGEMBANG</Text>
+            <Text style={styles.creatorName}>Muhammad (eternalsugarzy)</Text>
+          </View>
         </View>
       </View>
 
-      {/* Ringkasan Data Section */}
-      <Text style={styles.sectionHeader}>RINGKASAN DATA LOKAL</Text>
+      {/* Interactive Financial & Spending Analytics Card */}
+      <Text style={styles.sectionHeader}>ANALISIS PENGELUARAN LAUNDRY</Text>
+      <View style={styles.analyticsCard}>
+        {/* Filter Switcher Pills */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.spendingFilterRow}
+        >
+          <TouchableOpacity
+            style={[styles.filterPill, spendingFilter === 'hari_ini' && styles.filterPillActive]}
+            onPress={() => setSpendingFilter('hari_ini')}
+          >
+            <Text
+              style={[
+                styles.filterPillText,
+                spendingFilter === 'hari_ini' && styles.filterPillTextActive,
+              ]}
+            >
+              Hari Ini
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterPill, spendingFilter === 'minggu_ini' && styles.filterPillActive]}
+            onPress={() => setSpendingFilter('minggu_ini')}
+          >
+            <Text
+              style={[
+                styles.filterPillText,
+                spendingFilter === 'minggu_ini' && styles.filterPillTextActive,
+              ]}
+            >
+              Minggu Ini
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterPill, spendingFilter === 'bulan_ini' && styles.filterPillActive]}
+            onPress={() => setSpendingFilter('bulan_ini')}
+          >
+            <Text
+              style={[
+                styles.filterPillText,
+                spendingFilter === 'bulan_ini' && styles.filterPillTextActive,
+              ]}
+            >
+              Bulan Ini
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterPill, spendingFilter === 'tahun_ini' && styles.filterPillActive]}
+            onPress={() => setSpendingFilter('tahun_ini')}
+          >
+            <Text
+              style={[
+                styles.filterPillText,
+                spendingFilter === 'tahun_ini' && styles.filterPillTextActive,
+              ]}
+            >
+              Tahun Ini
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterPill, spendingFilter === 'semua' && styles.filterPillActive]}
+            onPress={() => setSpendingFilter('semua')}
+          >
+            <Text
+              style={[
+                styles.filterPillText,
+                spendingFilter === 'semua' && styles.filterPillTextActive,
+              ]}
+            >
+              Semua Waktu
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+
+        {/* Display Total Pengeluaran */}
+        <View style={styles.totalDisplayBox}>
+          <Text style={styles.totalDisplayLabel}>
+            {spendingFilter === 'hari_ini'
+              ? 'Total Hari Ini'
+              : spendingFilter === 'minggu_ini'
+              ? 'Total Minggu Ini'
+              : spendingFilter === 'bulan_ini'
+              ? 'Total Bulan Ini'
+              : spendingFilter === 'tahun_ini'
+              ? 'Total Tahun Ini'
+              : 'Total Seluruh Pengeluaran'}
+          </Text>
+          <Text style={styles.totalDisplayAmount}>
+            Rp {spending.totalSpent.toLocaleString('id-ID')}
+          </Text>
+        </View>
+
+        <View style={styles.analyticsDetailsRow}>
+          <View style={styles.analyticsDetailBox}>
+            <Text style={styles.analyticsDetailLabel}>Jumlah Order</Text>
+            <Text style={styles.analyticsDetailValue}>{spending.orderCount} Transaksi</Text>
+          </View>
+          <View style={styles.analyticsDetailBox}>
+            <Text style={styles.analyticsDetailLabel}>Rata-rata / Order</Text>
+            <Text style={styles.analyticsDetailValue}>
+              Rp {spending.avgPerOrder.toLocaleString('id-ID')}
+            </Text>
+          </View>
+        </View>
+
+        {spendingFilter === 'hari_ini' && (
+          <TouchableOpacity
+            style={styles.changeDateBtn}
+            onPress={() => setShowDatePicker(true)}
+          >
+            <Ionicons name="calendar-outline" size={14} color={colors.accent} />
+            <Text style={styles.changeDateText}>
+              Ganti Tanggal ({targetDate.toLocaleDateString('id-ID')})
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {showDatePicker && (
+          <Modal transparent animationType="fade" visible={showDatePicker}>
+            <View style={styles.datePickerOverlay}>
+              <View style={styles.datePickerModalCard}>
+                <View style={styles.datePickerHeader}>
+                  <Text style={styles.datePickerTitle}>Pilih Tanggal Analisis</Text>
+                  <TouchableOpacity onPress={() => setShowDatePicker(false)}>
+                    <Text style={styles.datePickerDoneText}>Selesai</Text>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={targetDate}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'inline' : 'default'}
+                  themeVariant="light"
+                  textColor="#1A1A1A"
+                  accentColor={colors.accent}
+                  onChange={(_, date) => {
+                    if (Platform.OS !== 'ios') setShowDatePicker(false);
+                    if (date) setTargetDate(date);
+                  }}
+                />
+              </View>
+            </View>
+          </Modal>
+        )}
+      </View>
+
+      {/* Ringkasan Data Database SQLite Section */}
+      <Text style={styles.sectionHeader}>RINGKASAN DATA DATABASE LOKAL</Text>
       <View style={styles.statsGrid}>
         <View style={styles.statBox}>
           <Ionicons name="receipt-outline" size={20} color={colors.accent} />
@@ -107,7 +301,7 @@ export default function PengaturanScreen() {
       </View>
 
       {/* Menu Grup Informasi */}
-      <Text style={styles.sectionHeader}>INFORMASI & BANTUAN</Text>
+      <Text style={styles.sectionHeader}>INFORMASI APLIKASI & PENGEMBANGAN</Text>
       <View style={styles.menuGroup}>
         <TouchableOpacity style={styles.menuItem} onPress={handleAboutApp}>
           <View style={[styles.menuIconBadge, { backgroundColor: '#E0F2FE' }]}>
@@ -121,7 +315,7 @@ export default function PengaturanScreen() {
 
         <TouchableOpacity style={styles.menuItem} onPress={handleStorageInfo}>
           <View style={[styles.menuIconBadge, { backgroundColor: '#DCFCE7' }]}>
-            <Ionicons name="file-tray-full-outline" size={20} color="#16A34A" />
+            <Ionicons name="server-outline" size={20} color="#16A34A" />
           </View>
           <Text style={styles.menuText}>Penyimpanan Offline (SQLite)</Text>
           <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
@@ -129,17 +323,20 @@ export default function PengaturanScreen() {
 
         <View style={styles.divider} />
 
-        <View style={styles.menuItem}>
+        <TouchableOpacity style={styles.menuItem} onPress={handleChangelog}>
           <View style={[styles.menuIconBadge, { backgroundColor: '#FEF3C7' }]}>
-            <Ionicons name="phone-portrait-outline" size={20} color="#D97706" />
+            <Ionicons name="git-branch-outline" size={20} color="#D97706" />
           </View>
-          <Text style={styles.menuText}>Versi Aplikasi</Text>
-          <Text style={styles.menuValue}>1.0.0</Text>
-        </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.menuText}>Versi Aplikasi</Text>
+            <Text style={{ fontSize: 11, color: colors.subtext }}>Ketuk untuk melihat changelog</Text>
+          </View>
+          <Text style={styles.menuValue}>1.1.0</Text>
+        </TouchableOpacity>
       </View>
 
       <Text style={styles.footerNote}>
-        Dibuat untuk mencatat dan melacak cucian laundry pribadi dengan rapi dan terorganisir.
+        Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.1.0
       </Text>
     </ScrollView>
   );
@@ -158,7 +355,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     alignItems: 'center',
-    padding: spacing.lg,
+    padding: spacing.md,
     marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -168,13 +365,13 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   logoCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
     shadowColor: colors.accent,
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -182,34 +379,205 @@ const styles = StyleSheet.create({
   },
   appName: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.text,
   },
   appTagline: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.subtext,
     marginTop: 2,
   },
-  versionBadge: {
-    backgroundColor: '#E6F4FE',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: radius.lg,
+  badgeRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
     marginTop: spacing.sm,
   },
+  versionBadge: {
+    backgroundColor: '#E6F4FE',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: radius.lg,
+  },
   versionText: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.accent,
     fontWeight: '600',
   },
+  creatorCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    marginTop: spacing.md,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  creatorAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#E6F4FE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creatorInfo: {
+    flex: 1,
+  },
+  creatorLabel: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: colors.subtext,
+    letterSpacing: 0.5,
+  },
+  creatorName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.text,
+    marginTop: 1,
+  },
   sectionHeader: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
     color: colors.subtext,
     marginLeft: spacing.xs,
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
     letterSpacing: 0.5,
+  },
+  analyticsCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: spacing.md,
+    shadowColor: '#000',
+    shadowOpacity: 0.03,
+    shadowRadius: 5,
+    elevation: 2,
+    gap: spacing.sm,
+  },
+  spendingFilterRow: {
+    gap: 6,
+    paddingVertical: 2,
+  },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.lg,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  filterPillActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  filterPillText: {
+    fontSize: 12,
+    color: colors.subtext,
+    fontWeight: '600',
+  },
+  filterPillTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  totalDisplayBox: {
+    backgroundColor: '#F0FDFA',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#CCFBF1',
+    marginTop: 2,
+  },
+  totalDisplayLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.accent,
+    textTransform: 'uppercase',
+  },
+  totalDisplayAmount: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#0F766E',
+    marginTop: 2,
+  },
+  analyticsDetailsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  analyticsDetailBox: {
+    flex: 1,
+    backgroundColor: colors.background,
+    borderRadius: radius.sm,
+    padding: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  analyticsDetailLabel: {
+    fontSize: 11,
+    color: colors.subtext,
+  },
+  analyticsDetailValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+    marginTop: 2,
+  },
+  changeDateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 6,
+  },
+  changeDateText: {
+    fontSize: 12,
+    color: colors.accent,
+    fontWeight: '600',
+  },
+  datePickerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.md,
+  },
+  datePickerModalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  datePickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    marginBottom: spacing.sm,
+  },
+  datePickerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1A1A1A',
+  },
+  datePickerDoneText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.accent,
   },
   statsGrid: {
     flexDirection: 'row',
@@ -229,12 +597,12 @@ const styles = StyleSheet.create({
   },
   statNumber: {
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: '800',
     color: colors.text,
     marginTop: 4,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.subtext,
     marginTop: 2,
   },
@@ -253,8 +621,8 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   menuIconBadge: {
-    width: 32,
-    height: 32,
+    width: 34,
+    height: 34,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -262,13 +630,14 @@ const styles = StyleSheet.create({
   },
   menuText: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     color: colors.text,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   menuValue: {
-    fontSize: 14,
+    fontSize: 13,
     color: colors.subtext,
+    fontWeight: '600',
   },
   divider: {
     height: 1,
@@ -276,7 +645,7 @@ const styles = StyleSheet.create({
     marginLeft: 56,
   },
   footerNote: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.subtext,
     textAlign: 'center',
     lineHeight: 18,

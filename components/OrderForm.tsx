@@ -140,7 +140,8 @@ export function OrderForm({
     const matchSearch =
       !wardrobeSearch.trim() ||
       w.nama_baju.toLowerCase().includes(wardrobeSearch.toLowerCase()) ||
-      w.nama_kategori.toLowerCase().includes(wardrobeSearch.toLowerCase());
+      w.nama_kategori.toLowerCase().includes(wardrobeSearch.toLowerCase()) ||
+      (w.merk && w.merk.toLowerCase().includes(wardrobeSearch.toLowerCase()));
     return matchCat && matchSearch;
   });
 
@@ -197,7 +198,10 @@ export function OrderForm({
                   )}
                   <View style={styles.clothInfo}>
                     <Text style={styles.clothName}>{item.nama_baju}</Text>
-                    <Text style={styles.clothCat}>{item.nama_kategori}</Text>
+                    <View style={styles.clothTagsRow}>
+                      <Text style={styles.clothCat}>{item.nama_kategori}</Text>
+                      {item.merk ? <Text style={styles.clothMerk}>• {item.merk}</Text> : null}
+                    </View>
                   </View>
                   <TouchableOpacity
                     onPress={() => toggleWardrobeSelect(item.id)}
@@ -232,8 +236,9 @@ export function OrderForm({
             <TouchableOpacity
               style={styles.dateButton}
               onPress={() => setShowMulaiPicker(true)}
+              activeOpacity={0.7}
             >
-              <Ionicons name="calendar-outline" size={18} color={colors.accent} />
+              <Ionicons name="calendar" size={18} color={colors.accent} />
               <Text style={styles.dateValueText}>{formatDateDisplay(toISO(mulai))}</Text>
             </TouchableOpacity>
           </View>
@@ -244,10 +249,11 @@ export function OrderForm({
             <TouchableOpacity
               style={styles.dateButton}
               onPress={() => setShowSelesaiPicker(true)}
+              activeOpacity={0.7}
             >
-              <Ionicons name="time-outline" size={18} color="#3B82F6" />
-              <Text style={styles.dateValueText}>
-                {selesai ? formatDateDisplay(toISO(selesai)) : 'Belum diatur'}
+              <Ionicons name="time" size={18} color="#0284C7" />
+              <Text style={[styles.dateValueText, !selesai && { color: colors.subtext }]}>
+                {selesai ? formatDateDisplay(toISO(selesai)) : 'Pilih tanggal'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -255,33 +261,65 @@ export function OrderForm({
 
         {selesai && (
           <TouchableOpacity style={styles.clearSelesaiBtn} onPress={() => setSelesai(null)}>
-            <Ionicons name="close" size={14} color={colors.danger} />
+            <Ionicons name="close-circle" size={14} color={colors.danger} />
             <Text style={styles.clearSelesaiText}>Hapus estimasi selesai</Text>
           </TouchableOpacity>
         )}
 
+        {/* Modal Picker Tanggal Mulai dengan Kontras Jelas */}
         {showMulaiPicker && (
-          <DateTimePicker
-            value={mulai}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            onChange={(_, date) => {
-              setShowMulaiPicker(Platform.OS === 'ios');
-              if (date) setMulai(date);
-            }}
-          />
+          <Modal transparent animationType="fade" visible={showMulaiPicker}>
+            <View style={styles.datePickerOverlay}>
+              <View style={styles.datePickerModalCard}>
+                <View style={styles.datePickerHeader}>
+                  <Text style={styles.datePickerTitle}>Pilih Tanggal Mulai</Text>
+                  <TouchableOpacity onPress={() => setShowMulaiPicker(false)}>
+                    <Text style={styles.datePickerDoneText}>Selesai</Text>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={mulai}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'inline' : 'default'}
+                  themeVariant="light"
+                  textColor="#1A1A1A"
+                  accentColor={colors.accent}
+                  onChange={(_, date) => {
+                    if (Platform.OS !== 'ios') setShowMulaiPicker(false);
+                    if (date) setMulai(date);
+                  }}
+                />
+              </View>
+            </View>
+          </Modal>
         )}
 
+        {/* Modal Picker Tanggal Selesai dengan Kontras Jelas */}
         {showSelesaiPicker && (
-          <DateTimePicker
-            value={selesai ?? new Date()}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'inline' : 'default'}
-            onChange={(_, date) => {
-              setShowSelesaiPicker(Platform.OS === 'ios');
-              if (date) setSelesai(date);
-            }}
-          />
+          <Modal transparent animationType="fade" visible={showSelesaiPicker}>
+            <View style={styles.datePickerOverlay}>
+              <View style={styles.datePickerModalCard}>
+                <View style={styles.datePickerHeader}>
+                  <Text style={styles.datePickerTitle}>Pilih Estimasi Selesai</Text>
+                  <TouchableOpacity onPress={() => setShowSelesaiPicker(false)}>
+                    <Text style={styles.datePickerDoneText}>Selesai</Text>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={selesai ?? new Date()}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'inline' : 'default'}
+                  themeVariant="light"
+                  textColor="#1A1A1A"
+                  accentColor={colors.accent}
+                  onChange={(_, date) => {
+                    if (Platform.OS !== 'ios') setShowSelesaiPicker(false);
+                    if (date) setSelesai(date);
+                  }}
+                />
+              </View>
+            </View>
+          </Modal>
         )}
       </View>
 
@@ -375,7 +413,7 @@ export function OrderForm({
             <Ionicons name="search-outline" size={18} color={colors.subtext} />
             <TextInput
               style={styles.modalSearchInput}
-              placeholder="Cari nama baju..."
+              placeholder="Cari nama baju atau merk..."
               placeholderTextColor={colors.subtext}
               value={wardrobeSearch}
               onChangeText={setWardrobeSearch}
@@ -441,7 +479,10 @@ export function OrderForm({
                   )}
                   <View style={styles.modalItemInfo}>
                     <Text style={styles.modalItemName}>{item.nama_baju}</Text>
-                    <Text style={styles.modalItemCat}>{item.nama_kategori}</Text>
+                    <View style={styles.clothTagsRow}>
+                      <Text style={styles.modalItemCat}>{item.nama_kategori}</Text>
+                      {item.merk ? <Text style={styles.modalItemMerk}>• {item.merk}</Text> : null}
+                    </View>
                   </View>
                   <Ionicons
                     name={isChecked ? 'checkbox' : 'square-outline'}
@@ -627,16 +668,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     padding: 8,
     gap: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   clothThumb: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: 6,
     backgroundColor: '#E5E7EB',
   },
   clothThumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#E5E7EB',
   },
   clothInfo: {
     flex: 1,
@@ -646,9 +690,20 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.text,
   },
+  clothTagsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 1,
+  },
   clothCat: {
     fontSize: 11,
     color: colors.subtext,
+  },
+  clothMerk: {
+    fontSize: 11,
+    color: '#0284C7',
+    fontWeight: '600',
   },
   emptyClothesBox: {
     alignItems: 'center',
@@ -695,19 +750,57 @@ const styles = StyleSheet.create({
   },
   dateValueText: {
     fontSize: 13,
-    color: colors.text,
-    fontWeight: '500',
+    color: '#1A1A1A',
+    fontWeight: '600',
   },
   clearSelesaiBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
-    marginTop: 2,
+    marginTop: 4,
   },
   clearSelesaiText: {
     fontSize: 12,
     color: colors.danger,
+    fontWeight: '500',
+  },
+  datePickerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.md,
+  },
+  datePickerModalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  datePickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    marginBottom: spacing.sm,
+  },
+  datePickerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1A1A1A',
+  },
+  datePickerDoneText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.accent,
   },
   inputGroup: {
     gap: 4,
@@ -922,7 +1015,11 @@ const styles = StyleSheet.create({
   modalItemCat: {
     fontSize: 12,
     color: colors.subtext,
-    marginTop: 2,
+  },
+  modalItemMerk: {
+    fontSize: 12,
+    color: '#0284C7',
+    fontWeight: '600',
   },
   modalFooter: {
     position: 'absolute',
