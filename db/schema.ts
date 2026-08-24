@@ -1,6 +1,6 @@
 import { db } from './client';
 
-const CURRENT_VERSION = 2;
+const CURRENT_VERSION = 3;
 const SEED_CATEGORIES = ['Baju', 'Celana', 'Jaket', 'Lainnya'];
 
 export function initDatabase(): void {
@@ -23,6 +23,9 @@ export function initDatabase(): void {
         jam_buka TEXT,
         jam_tutup TEXT,
         foto_uri TEXT,
+        rating REAL DEFAULT 0,
+        is_favorite INTEGER DEFAULT 0,
+        review TEXT,
         created_at TEXT NOT NULL
       );
 
@@ -75,22 +78,27 @@ export function initDatabase(): void {
     }
   }
 
-  // Migrasi Versi 2: Tambah kolom merk ke laundry_wardrobe & laundry_items
+  // Migrasi Versi 2: Tambah kolom merk
   if (version < 2) {
     try {
-      db.execSync(`
-        ALTER TABLE laundry_wardrobe ADD COLUMN merk TEXT;
-      `);
-    } catch {
-      // Kolom mungkin sudah ada jika table baru dibuat
-    }
+      db.execSync(`ALTER TABLE laundry_wardrobe ADD COLUMN merk TEXT;`);
+    } catch {}
     try {
-      db.execSync(`
-        ALTER TABLE laundry_items ADD COLUMN merk TEXT;
-      `);
-    } catch {
-      // Kolom mungkin sudah ada jika table baru dibuat
-    }
+      db.execSync(`ALTER TABLE laundry_items ADD COLUMN merk TEXT;`);
+    } catch {}
+  }
+
+  // Migrasi Versi 3: Tambah kolom rating, is_favorite, review pada laundry_places
+  if (version < 3) {
+    try {
+      db.execSync(`ALTER TABLE laundry_places ADD COLUMN rating REAL DEFAULT 0;`);
+    } catch {}
+    try {
+      db.execSync(`ALTER TABLE laundry_places ADD COLUMN is_favorite INTEGER DEFAULT 0;`);
+    } catch {}
+    try {
+      db.execSync(`ALTER TABLE laundry_places ADD COLUMN review TEXT;`);
+    } catch {}
   }
 
   db.execSync(`PRAGMA user_version = ${CURRENT_VERSION};`);

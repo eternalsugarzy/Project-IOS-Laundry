@@ -9,6 +9,7 @@ import {
   Alert,
   Modal,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +17,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { colors, spacing, radius } from '../../constants/theme';
 import { db } from '../../db/client';
 import { getFilteredSpendingSummary, SpendingSummary } from '../../db/orders';
+import { exportAndShareJSON, exportAndShareCSV } from '../../lib/export';
+import { sendTestNotification } from '../../lib/notifications';
 
 type SpendingFilterType = 'hari_ini' | 'minggu_ini' | 'bulan_ini' | 'tahun_ini' | 'semua';
 
@@ -37,6 +40,7 @@ export default function PengaturanScreen() {
   const [spendingFilter, setSpendingFilter] = useState<SpendingFilterType>('bulan_ini');
   const [targetDate, setTargetDate] = useState<Date>(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [spending, setSpending] = useState<SpendingSummary>({
     totalSpent: 0,
     orderCount: 0,
@@ -70,6 +74,40 @@ export default function PengaturanScreen() {
     }, [loadData])
   );
 
+  async function handleExportJSON() {
+    try {
+      setIsExporting(true);
+      await exportAndShareJSON();
+    } catch (err) {
+      Alert.alert('Gagal Ekspor JSON', (err as Error).message);
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  async function handleExportCSV() {
+    try {
+      setIsExporting(true);
+      await exportAndShareCSV();
+    } catch (err) {
+      Alert.alert('Gagal Ekspor CSV', (err as Error).message);
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  async function handleTestNotification() {
+    try {
+      await sendTestNotification();
+      Alert.alert(
+        'Notifikasi Terkirim!',
+        'Notifikasi tes telah dikirim ke status bar iPhone Anda. Pastikan izin notifikasi diaktifkan.'
+      );
+    } catch (err) {
+      Alert.alert('Gagal Mengirim Notifikasi', (err as Error).message);
+    }
+  }
+
   function handleAboutApp() {
     Alert.alert(
       'Tentang Laundry Tracker',
@@ -88,8 +126,8 @@ export default function PengaturanScreen() {
 
   function handleChangelog() {
     Alert.alert(
-      'Catatan Rilis v1.1.0',
-      '• Penambahan kolom Merk/Brand pada CRUD Baju\n• Filter Pakaian berdasarkan Merk & Kategori\n• Banner Pengeluaran Mingguan di Home\n• Analisis Pengeluaran Fleksibel (Hari, Minggu, Bulan, Tahun)\n• Perbaikan kontras Date Picker iOS\n• Optimasi layout untuk iPhone 16 Base Model',
+      'Catatan Rilis v1.2.0',
+      '• Perbaikan Status Bar & Notif Bar iOS (Dark/Light high contrast)\n• Redesain Modal Pemilihan Baju dengan SafeAreaView iPhone 16\n• Ekspor & Backup Data (JSON & CSV Excel)\n• Rating Bintang & Tempat Laundry Favorit\n• Notifikasi Pengingat Pengambilan Cucian\n• Analisis Pengeluaran Fleksibel (Hari, Minggu, Bulan, Tahun)',
       [{ text: 'Keren!', style: 'default' }]
     );
   }
@@ -106,7 +144,7 @@ export default function PengaturanScreen() {
 
         <View style={styles.badgeRow}>
           <View style={styles.versionBadge}>
-            <Text style={styles.versionText}>v1.1.0 (Terbaru)</Text>
+            <Text style={styles.versionText}>v1.2.0 (Terbaru)</Text>
           </View>
           <View style={[styles.versionBadge, { backgroundColor: '#DCFCE7' }]}>
             <Text style={[styles.versionText, { color: '#16A34A' }]}>100% Offline</Text>
@@ -275,6 +313,51 @@ export default function PengaturanScreen() {
         )}
       </View>
 
+      {/* Backup & Ekspor Data Section */}
+      <Text style={styles.sectionHeader}>BACKUP & EKSPOR LAPORAN DATA</Text>
+      <View style={styles.exportCard}>
+        <TouchableOpacity
+          style={styles.exportButton}
+          onPress={handleExportCSV}
+          disabled={isExporting}
+          activeOpacity={0.8}
+        >
+          <View style={[styles.exportIconBadge, { backgroundColor: '#DCFCE7' }]}>
+            <Ionicons name="document-text" size={20} color="#16A34A" />
+          </View>
+          <View style={styles.exportBtnInfo}>
+            <Text style={styles.exportBtnTitle}>Ekspor Laporan ke Excel / CSV</Text>
+            <Text style={styles.exportBtnSub}>Download atau kirim riwayat order ke WhatsApp/Files</Text>
+          </View>
+          <Ionicons name="share-outline" size={18} color={colors.accent} />
+        </TouchableOpacity>
+
+        <View style={styles.exportDivider} />
+
+        <TouchableOpacity
+          style={styles.exportButton}
+          onPress={handleExportJSON}
+          disabled={isExporting}
+          activeOpacity={0.8}
+        >
+          <View style={[styles.exportIconBadge, { backgroundColor: '#E0F2FE' }]}>
+            <Ionicons name="cloud-download" size={20} color="#0284C7" />
+          </View>
+          <View style={styles.exportBtnInfo}>
+            <Text style={styles.exportBtnTitle}>Backup Lengkap (Format JSON)</Text>
+            <Text style={styles.exportBtnSub}>Simpan seluruh data lemari baju, kategori & tempat</Text>
+          </View>
+          <Ionicons name="share-outline" size={18} color={colors.accent} />
+        </TouchableOpacity>
+
+        {isExporting && (
+          <View style={styles.exportingOverlay}>
+            <ActivityIndicator color={colors.accent} size="small" />
+            <Text style={styles.exportingText}>Menyiapkan file ekspor...</Text>
+          </View>
+        )}
+      </View>
+
       {/* Ringkasan Data Database SQLite Section */}
       <Text style={styles.sectionHeader}>RINGKASAN DATA DATABASE LOKAL</Text>
       <View style={styles.statsGrid}>
@@ -300,9 +383,22 @@ export default function PengaturanScreen() {
         </View>
       </View>
 
-      {/* Menu Grup Informasi */}
-      <Text style={styles.sectionHeader}>INFORMASI APLIKASI & PENGEMBANGAN</Text>
+      {/* Menu Grup Informasi & Utilitas */}
+      <Text style={styles.sectionHeader}>INFORMASI & PENGATURAN SISTEM</Text>
       <View style={styles.menuGroup}>
+        <TouchableOpacity style={styles.menuItem} onPress={handleTestNotification}>
+          <View style={[styles.menuIconBadge, { backgroundColor: '#FEE2E2' }]}>
+            <Ionicons name="notifications-outline" size={20} color="#EF4444" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.menuText}>Tes Notifikasi HP</Text>
+            <Text style={{ fontSize: 11, color: colors.subtext }}>Kirim notifikasi tes ke iPhone Anda</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
+        </TouchableOpacity>
+
+        <View style={styles.divider} />
+
         <TouchableOpacity style={styles.menuItem} onPress={handleAboutApp}>
           <View style={[styles.menuIconBadge, { backgroundColor: '#E0F2FE' }]}>
             <Ionicons name="information-circle-outline" size={20} color="#0284C7" />
@@ -331,12 +427,12 @@ export default function PengaturanScreen() {
             <Text style={styles.menuText}>Versi Aplikasi</Text>
             <Text style={{ fontSize: 11, color: colors.subtext }}>Ketuk untuk melihat changelog</Text>
           </View>
-          <Text style={styles.menuValue}>1.1.0</Text>
+          <Text style={styles.menuValue}>1.2.0</Text>
         </TouchableOpacity>
       </View>
 
       <Text style={styles.footerNote}>
-        Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.1.0
+        Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.2.0
       </Text>
     </ScrollView>
   );
@@ -578,6 +674,60 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: colors.accent,
+  },
+  exportCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  exportButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  exportIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  exportBtnInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  exportBtnTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  exportBtnSub: {
+    fontSize: 11,
+    color: colors.subtext,
+  },
+  exportDivider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginHorizontal: spacing.md,
+  },
+  exportingOverlay: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    backgroundColor: '#F3F4F6',
+    borderRadius: radius.sm,
+    margin: spacing.xs,
+  },
+  exportingText: {
+    fontSize: 12,
+    color: colors.subtext,
+    fontWeight: '500',
   },
   statsGrid: {
     flexDirection: 'row',

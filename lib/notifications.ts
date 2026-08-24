@@ -12,16 +12,20 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function requestNotificationPermission(): Promise<void> {
+export async function requestNotificationPermission(): Promise<boolean> {
   const { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') {
-    await Notifications.requestPermissionsAsync();
+    const res = await Notifications.requestPermissionsAsync();
+    return res.status === 'granted';
   }
+  return true;
 }
 
 export async function cancelForOrder(order: Order): Promise<void> {
   if (order.notification_id) {
-    await Notifications.cancelScheduledNotificationAsync(order.notification_id);
+    try {
+      await Notifications.cancelScheduledNotificationAsync(order.notification_id);
+    } catch {}
     setOrderNotificationId(order.id, null);
   }
 }
@@ -35,12 +39,29 @@ export async function scheduleForOrder(order: Order): Promise<void> {
   const trigger = new Date(year, month - 1, day, 9, 0, 0);
   if (trigger.getTime() <= Date.now()) return;
 
-  const id = await Notifications.scheduleNotificationAsync({
+  try {
+    const id = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: '🧺 Laundry Siap Diambil!',
+        body: `Cucian Anda di "${order.nama_tempat}" estimasi selesai hari ini. Jangan lupa diambil ya!`,
+        sound: true,
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
+    });
+    setOrderNotificationId(order.id, id);
+  } catch {
+    // ignore
+  }
+}
+
+export async function sendTestNotification(): Promise<void> {
+  await requestNotificationPermission();
+  await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Laundry siap diambil',
-      body: `Laundry di ${order.nama_tempat} sudah waktunya diambil!`,
+      title: '🧺 Tes Notifikasi Laundry Tracker',
+      body: 'Notifikasi pengingat pengambilan cucian berfungsi dengan sangat baik di iPhone Anda!',
+      sound: true,
     },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
+    trigger: null, // trigger langsung seketika
   });
-  setOrderNotificationId(order.id, id);
 }

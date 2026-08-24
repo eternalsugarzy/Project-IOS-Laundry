@@ -8,6 +8,9 @@ export interface Place {
   jam_buka: string | null;
   jam_tutup: string | null;
   foto_uri: string | null;
+  rating: number;
+  is_favorite: number;
+  review: string | null;
   created_at: string;
 }
 
@@ -17,10 +20,13 @@ export interface PlaceInput {
   jam_buka: string | null;
   jam_tutup: string | null;
   foto_uri: string | null;
+  rating?: number;
+  is_favorite?: number;
+  review?: string | null;
 }
 
 export function getAllPlaces(): Place[] {
-  return db.getAllSync<Place>('SELECT * FROM laundry_places ORDER BY nama_tempat');
+  return db.getAllSync<Place>('SELECT * FROM laundry_places ORDER BY is_favorite DESC, nama_tempat ASC');
 }
 
 export function getPlaceById(id: number): Place | null {
@@ -30,19 +36,50 @@ export function getPlaceById(id: number): Place | null {
 export function createPlace(input: PlaceInput): Place {
   const created_at = new Date().toISOString();
   const result = db.runSync(
-    `INSERT INTO laundry_places (nama_tempat, alamat, jam_buka, jam_tutup, foto_uri, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [input.nama_tempat, input.alamat, input.jam_buka, input.jam_tutup, input.foto_uri, created_at]
+    `INSERT INTO laundry_places (nama_tempat, alamat, jam_buka, jam_tutup, foto_uri, rating, is_favorite, review, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      input.nama_tempat,
+      input.alamat,
+      input.jam_buka,
+      input.jam_tutup,
+      input.foto_uri,
+      input.rating ?? 0,
+      input.is_favorite ?? 0,
+      input.review ?? null,
+      created_at,
+    ]
   );
-  return { id: result.lastInsertRowId, created_at, ...input };
+  const created = getPlaceById(result.lastInsertRowId);
+  if (!created) throw new Error('Gagal menambahkan tempat laundry.');
+  return created;
 }
 
 export function updatePlace(id: number, input: PlaceInput): void {
   db.runSync(
-    `UPDATE laundry_places SET nama_tempat = ?, alamat = ?, jam_buka = ?, jam_tutup = ?, foto_uri = ?
+    `UPDATE laundry_places
+     SET nama_tempat = ?, alamat = ?, jam_buka = ?, jam_tutup = ?, foto_uri = ?, rating = ?, is_favorite = ?, review = ?
      WHERE id = ?`,
-    [input.nama_tempat, input.alamat, input.jam_buka, input.jam_tutup, input.foto_uri, id]
+    [
+      input.nama_tempat,
+      input.alamat,
+      input.jam_buka,
+      input.jam_tutup,
+      input.foto_uri,
+      input.rating ?? 0,
+      input.is_favorite ?? 0,
+      input.review ?? null,
+      id,
+    ]
   );
+}
+
+export function toggleFavoritePlace(id: number): number {
+  const place = getPlaceById(id);
+  if (!place) throw new Error('Tempat tidak ditemukan.');
+  const newFav = place.is_favorite ? 0 : 1;
+  db.runSync('UPDATE laundry_places SET is_favorite = ? WHERE id = ?', [newFav, id]);
+  return newFav;
 }
 
 export function deletePlace(id: number): { deletedPhotoUri: string | null } {
@@ -63,7 +100,7 @@ export function deletePlace(id: number): { deletedPhotoUri: string | null } {
 
 export function searchPlaces(query: string): Place[] {
   return db.getAllSync<Place>(
-    'SELECT * FROM laundry_places WHERE nama_tempat LIKE ? ORDER BY nama_tempat',
-    [`%${query}%`]
+    'SELECT * FROM laundry_places WHERE nama_tempat LIKE ? OR alamat LIKE ? ORDER BY is_favorite DESC, nama_tempat ASC',
+    [`%${query}%`, `%${query}%`]
   );
 }

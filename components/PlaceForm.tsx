@@ -28,6 +28,9 @@ export function PlaceForm({
   const [alamat, setAlamat] = useState(initial?.alamat ?? '');
   const [jamBuka, setJamBuka] = useState(initial?.jam_buka ?? '');
   const [jamTutup, setJamTutup] = useState(initial?.jam_tutup ?? '');
+  const [rating, setRating] = useState(initial?.rating ?? 5);
+  const [isFavorite, setIsFavorite] = useState(initial?.is_favorite ?? 0);
+  const [review, setReview] = useState(initial?.review ?? '');
   const [fotoUri, setFotoUri] = useState<string | null>(initial?.foto_uri ?? null);
 
   async function handlePickPhoto() {
@@ -65,15 +68,33 @@ export function PlaceForm({
       alamat: alamat.trim() || null,
       jam_buka: jamBuka.trim() || null,
       jam_tutup: jamTutup.trim() || null,
+      rating,
+      is_favorite: isFavorite,
+      review: review.trim() || null,
       foto_uri: fotoUri,
     });
   }
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      {/* Nama Tempat */}
+      {/* Nama Tempat & Favorite Toggle */}
       <View style={styles.section}>
-        <Text style={styles.label}>Nama Tempat Laundry</Text>
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>Nama Tempat Laundry</Text>
+          <TouchableOpacity
+            style={styles.favoriteToggle}
+            onPress={() => setIsFavorite((prev) => (prev ? 0 : 1))}
+          >
+            <Ionicons
+              name={isFavorite ? 'star' : 'star-outline'}
+              size={18}
+              color={isFavorite ? '#EAB308' : colors.subtext}
+            />
+            <Text style={[styles.favoriteText, isFavorite === 1 && styles.favoriteTextActive]}>
+              {isFavorite ? 'Favorit' : 'Tandai Favorit'}
+            </Text>
+          </TouchableOpacity>
+        </View>
         <TextInput
           style={styles.input}
           value={nama}
@@ -81,6 +102,22 @@ export function PlaceForm({
           placeholder="Contoh: Fresh Laundry, Clean & Speed"
           placeholderTextColor={colors.subtext}
         />
+      </View>
+
+      {/* Rating Bintang (1 - 5) */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Rating Kualitas ({rating} / 5 Bintang)</Text>
+        <View style={styles.starRow}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <TouchableOpacity key={star} onPress={() => setRating(star)} activeOpacity={0.7}>
+              <Ionicons
+                name={star <= rating ? 'star' : 'star-outline'}
+                size={30}
+                color={star <= rating ? '#EAB308' : colors.subtext}
+              />
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {/* Alamat */}
@@ -120,6 +157,20 @@ export function PlaceForm({
             />
           </View>
         </View>
+      </View>
+
+      {/* Review / Catatan Kelebihan */}
+      <View style={styles.section}>
+        <Text style={styles.label}>Catatan Review / Kelebihan (Opsional)</Text>
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          value={review}
+          onChangeText={setReview}
+          placeholder="Contoh: Wanginya tahan lama, setrika rapi, bisa kilat 1 hari"
+          placeholderTextColor={colors.subtext}
+          multiline
+          numberOfLines={2}
+        />
       </View>
 
       {/* Foto Tempat */}
@@ -175,11 +226,44 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.xs,
   },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   label: {
     fontSize: 13,
     fontWeight: '600',
     color: colors.text,
     marginLeft: 2,
+  },
+  favoriteToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+  },
+  favoriteText: {
+    fontSize: 11,
+    color: colors.subtext,
+    fontWeight: '600',
+  },
+  favoriteTextActive: {
+    color: '#B45309',
+    fontWeight: '700',
+  },
+  starRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   input: {
     backgroundColor: colors.card,

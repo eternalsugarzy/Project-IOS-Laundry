@@ -9,7 +9,6 @@ import {
   Modal,
   Alert,
   StyleSheet,
-  ScrollView,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -26,6 +25,7 @@ import {
 import {
   getAllPlaces,
   deletePlace,
+  toggleFavoritePlace,
   Place,
 } from '../../db/places';
 import { deletePhoto } from '../../lib/photos';
@@ -51,9 +51,11 @@ export default function MasterDataScreen() {
     setPlaces(getAllPlaces());
   }, []);
 
-  useFocusEffect(useCallback(() => {
-    loadData();
-  }, [loadData]));
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   // Handlers Kategori
   function openAddCategory() {
@@ -109,6 +111,11 @@ export default function MasterDataScreen() {
   }
 
   // Handlers Lokasi Laundry
+  function handleToggleFavorite(place: Place) {
+    toggleFavoritePlace(place.id);
+    loadData();
+  }
+
   function handleDeletePlace(place: Place) {
     Alert.alert('Hapus Tempat Laundry', `Hapus "${place.nama_tempat}" dari daftar?`, [
       { text: 'Batal', style: 'cancel' },
@@ -130,9 +137,10 @@ export default function MasterDataScreen() {
     ]);
   }
 
-  const filteredPlaces = places.filter((p) =>
-    p.nama_tempat.toLowerCase().includes(placeSearch.toLowerCase()) ||
-    (p.alamat && p.alamat.toLowerCase().includes(placeSearch.toLowerCase()))
+  const filteredPlaces = places.filter(
+    (p) =>
+      p.nama_tempat.toLowerCase().includes(placeSearch.toLowerCase()) ||
+      (p.alamat && p.alamat.toLowerCase().includes(placeSearch.toLowerCase()))
   );
 
   return (
@@ -177,6 +185,7 @@ export default function MasterDataScreen() {
             data={categories}
             keyExtractor={(item) => String(item.id)}
             contentContainerStyle={styles.listContainer}
+            showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <EmptyState
                 icon="pricetag-outline"
@@ -244,6 +253,7 @@ export default function MasterDataScreen() {
             data={filteredPlaces}
             keyExtractor={(item) => String(item.id)}
             contentContainerStyle={styles.listContainer}
+            showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <EmptyState
                 icon="storefront-outline"
@@ -253,7 +263,7 @@ export default function MasterDataScreen() {
             }
             renderItem={({ item }) => (
               <TouchableOpacity
-                style={styles.card}
+                style={[styles.card, item.is_favorite ? styles.favoriteCard : null]}
                 activeOpacity={0.7}
                 onPress={() => router.push(`/tempat/${item.id}`)}
               >
@@ -261,7 +271,26 @@ export default function MasterDataScreen() {
                   <Ionicons name="business-outline" size={22} color="#0284C7" />
                 </View>
                 <View style={styles.cardInfo}>
-                  <Text style={styles.cardTitle}>{item.nama_tempat}</Text>
+                  <View style={styles.placeTitleRow}>
+                    <Text style={styles.cardTitle}>{item.nama_tempat}</Text>
+                    {item.is_favorite ? (
+                      <Ionicons name="star" size={15} color="#EAB308" />
+                    ) : null}
+                  </View>
+
+                  {/* Rating Stars Bar */}
+                  <View style={styles.ratingStarsRow}>
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Ionicons
+                        key={s}
+                        name={s <= (item.rating || 5) ? 'star' : 'star-outline'}
+                        size={12}
+                        color={s <= (item.rating || 5) ? '#EAB308' : '#D1D5DB'}
+                      />
+                    ))}
+                    <Text style={styles.ratingText}>({item.rating || 5}.0)</Text>
+                  </View>
+
                   {item.alamat ? (
                     <Text style={styles.cardSubtitle} numberOfLines={1}>
                       {item.alamat}
@@ -271,6 +300,7 @@ export default function MasterDataScreen() {
                       Alamat belum diatur
                     </Text>
                   )}
+
                   {(item.jam_buka || item.jam_tutup) && (
                     <View style={styles.timeBadge}>
                       <Ionicons name="time-outline" size={12} color={colors.subtext} />
@@ -279,8 +309,29 @@ export default function MasterDataScreen() {
                       </Text>
                     </View>
                   )}
+
+                  {item.review ? (
+                    <View style={styles.reviewBadge}>
+                      <Ionicons name="chatbox-ellipses-outline" size={11} color="#0284C7" />
+                      <Text style={styles.reviewText} numberOfLines={1}>
+                        {item.review}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
+
                 <View style={styles.cardActions}>
+                  <TouchableOpacity
+                    style={styles.actionIconButton}
+                    onPress={() => handleToggleFavorite(item)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons
+                      name={item.is_favorite ? 'star' : 'star-outline'}
+                      size={19}
+                      color={item.is_favorite ? '#EAB308' : colors.subtext}
+                    />
+                  </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.actionIconButton}
                     onPress={() => router.push(`/tempat/${item.id}`)}
@@ -301,6 +352,7 @@ export default function MasterDataScreen() {
           <TouchableOpacity
             style={styles.floatingAddButton}
             onPress={() => router.push('/tempat/new')}
+            activeOpacity={0.85}
           >
             <Ionicons name="add" size={22} color="#FFFFFF" />
             <Text style={styles.floatingAddText}>Tambah Tempat Laundry</Text>
@@ -441,10 +493,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
+  favoriteCard: {
+    borderColor: '#FDE68A',
+    backgroundColor: '#FEFCE8',
+  },
   categoryIconBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#E6F4FE',
     alignItems: 'center',
     justifyContent: 'center',
@@ -452,33 +508,67 @@ const styles = StyleSheet.create({
   },
   cardInfo: {
     flex: 1,
+    gap: 2,
+  },
+  placeTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
+  },
+  ratingStarsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    marginVertical: 1,
+  },
+  ratingText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.subtext,
+    marginLeft: 3,
   },
   cardSubtitle: {
     fontSize: 12,
     color: colors.subtext,
-    marginTop: 2,
   },
   timeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 4,
+    marginTop: 2,
   },
   timeText: {
     fontSize: 11,
     color: colors.subtext,
   },
+  reviewBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E0F2FE',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    marginTop: 3,
+    alignSelf: 'flex-start',
+  },
+  reviewText: {
+    fontSize: 10,
+    color: '#0284C7',
+    fontWeight: '600',
+  },
   cardActions: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 2,
+    alignItems: 'center',
   },
   actionIconButton: {
-    padding: 8,
+    padding: 7,
     borderRadius: radius.sm,
   },
   floatingAddButton: {
@@ -502,7 +592,7 @@ const styles = StyleSheet.create({
   floatingAddText: {
     color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   modalOverlay: {
     flex: 1,

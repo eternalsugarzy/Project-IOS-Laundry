@@ -13,6 +13,7 @@ import {
   FlatList,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, spacing } from '../constants/theme';
@@ -179,8 +180,9 @@ export function OrderForm({
             <TouchableOpacity
               style={styles.pickClothesBtn}
               onPress={() => setWardrobeModalVisible(true)}
+              activeOpacity={0.8}
             >
-              <Ionicons name="add" size={16} color={colors.accent} />
+              <Ionicons name="add-circle" size={16} color={colors.accent} />
               <Text style={styles.pickClothesText}>Pilih Baju</Text>
             </TouchableOpacity>
           </View>
@@ -199,15 +201,22 @@ export function OrderForm({
                   <View style={styles.clothInfo}>
                     <Text style={styles.clothName}>{item.nama_baju}</Text>
                     <View style={styles.clothTagsRow}>
-                      <Text style={styles.clothCat}>{item.nama_kategori}</Text>
-                      {item.merk ? <Text style={styles.clothMerk}>• {item.merk}</Text> : null}
+                      <View style={styles.tagKategori}>
+                        <Text style={styles.tagKategoriText}>{item.nama_kategori}</Text>
+                      </View>
+                      {item.merk ? (
+                        <View style={styles.tagMerk}>
+                          <Text style={styles.tagMerkText}>{item.merk}</Text>
+                        </View>
+                      ) : null}
                     </View>
                   </View>
                   <TouchableOpacity
                     onPress={() => toggleWardrobeSelect(item.id)}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    style={styles.removeClothBtn}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
-                    <Ionicons name="close-circle" size={18} color={colors.subtext} />
+                    <Ionicons name="close-circle" size={20} color={colors.subtext} />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -216,10 +225,13 @@ export function OrderForm({
             <TouchableOpacity
               style={styles.emptyClothesBox}
               onPress={() => setWardrobeModalVisible(true)}
+              activeOpacity={0.7}
             >
-              <Ionicons name="shirt-outline" size={24} color={colors.subtext} />
-              <Text style={styles.emptyClothesText}>Belum ada baju yang dipilih untuk order ini</Text>
-              <Text style={styles.emptyClothesSub}>Tap untuk memilih dari lemari Anda</Text>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons name="shirt-outline" size={22} color={colors.accent} />
+              </View>
+              <Text style={styles.emptyClothesText}>Belum ada baju yang dipilih</Text>
+              <Text style={styles.emptyClothesSub}>Ketuk di sini untuk memilih dari lemari Anda</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -266,7 +278,7 @@ export function OrderForm({
           </TouchableOpacity>
         )}
 
-        {/* Modal Picker Tanggal Mulai dengan Kontras Jelas */}
+        {/* Modal Picker Tanggal Mulai */}
         {showMulaiPicker && (
           <Modal transparent animationType="fade" visible={showMulaiPicker}>
             <View style={styles.datePickerOverlay}>
@@ -294,7 +306,7 @@ export function OrderForm({
           </Modal>
         )}
 
-        {/* Modal Picker Tanggal Selesai dengan Kontras Jelas */}
+        {/* Modal Picker Tanggal Selesai */}
         {showSelesaiPicker && (
           <Modal transparent animationType="fade" visible={showSelesaiPicker}>
             <View style={styles.datePickerOverlay}>
@@ -394,26 +406,35 @@ export function OrderForm({
         <Text style={styles.submitBtnText}>{submitLabel}</Text>
       </TouchableOpacity>
 
-      {/* Modal Multi-Select Baju */}
+      {/* Modal Multi-Select Baju dengan SafeAreaView iPhone 16 */}
       <Modal
         visible={wardrobeModalVisible}
         animationType="slide"
         onRequestClose={() => setWardrobeModalVisible(false)}
       >
-        <View style={styles.modalFullContainer}>
-          <View style={styles.modalFullHeader}>
-            <Text style={styles.modalFullTitle}>Pilih Pakaian</Text>
-            <TouchableOpacity onPress={() => setWardrobeModalVisible(false)}>
-              <Ionicons name="close" size={24} color={colors.text} />
+        <SafeAreaView style={styles.modalSafeContainer} edges={['top', 'bottom']}>
+          {/* Header Modal */}
+          <View style={styles.modalHeader}>
+            <View>
+              <Text style={styles.modalHeaderTitle}>Pilih Baju untuk Order</Text>
+              <Text style={styles.modalHeaderSubtitle}>
+                {selectedWardrobeIds.length} pakaian telah dipilih
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setWardrobeModalVisible(false)}
+              style={styles.modalCloseBtn}
+            >
+              <Ionicons name="close" size={22} color={colors.text} />
             </TouchableOpacity>
           </View>
 
-          {/* Search Box */}
+          {/* Search Bar */}
           <View style={styles.modalSearchBox}>
             <Ionicons name="search-outline" size={18} color={colors.subtext} />
             <TextInput
               style={styles.modalSearchInput}
-              placeholder="Cari nama baju atau merk..."
+              placeholder="Cari nama pakaian atau merk..."
               placeholderTextColor={colors.subtext}
               value={wardrobeSearch}
               onChangeText={setWardrobeSearch}
@@ -426,47 +447,51 @@ export function OrderForm({
           </View>
 
           {/* Category Filter Chips */}
-          <FlatList
-            horizontal
-            data={[{ id: 0, nama_kategori: 'Semua' } as Category, ...categories]}
-            keyExtractor={(c) => String(c.id)}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.modalChipsRow}
-            renderItem={({ item }) => {
-              const isAll = item.id === 0;
-              const isSelected = isAll
-                ? selectedCategoryFilter === null
-                : selectedCategoryFilter === item.id;
-              return (
-                <TouchableOpacity
-                  onPress={() => setSelectedCategoryFilter(isAll ? null : item.id)}
-                  style={[styles.modalChip, isSelected && styles.modalChipActive]}
-                >
-                  <Text style={[styles.modalChipText, isSelected && styles.modalChipTextActive]}>
-                    {item.nama_kategori}
-                  </Text>
-                </TouchableOpacity>
-              );
-            }}
-          />
+          <View style={{ maxHeight: 44, marginVertical: 4 }}>
+            <FlatList
+              horizontal
+              data={[{ id: 0, nama_kategori: 'Semua' } as Category, ...categories]}
+              keyExtractor={(c) => String(c.id)}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.modalChipsRow}
+              renderItem={({ item }) => {
+                const isAll = item.id === 0;
+                const isSelected = isAll
+                  ? selectedCategoryFilter === null
+                  : selectedCategoryFilter === item.id;
+                return (
+                  <TouchableOpacity
+                    onPress={() => setSelectedCategoryFilter(isAll ? null : item.id)}
+                    style={[styles.modalChip, isSelected && styles.modalChipActive]}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.modalChipText, isSelected && styles.modalChipTextActive]}>
+                      {item.nama_kategori}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              }}
+            />
+          </View>
 
-          {/* Wardrobe Items List */}
+          {/* Clothes List */}
           <FlatList
             data={filteredWardrobeForModal}
             keyExtractor={(w) => String(w.id)}
             contentContainerStyle={styles.modalWardrobeList}
+            showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <EmptyState
                 icon="shirt-outline"
                 title="Baju tidak ditemukan"
-                subtitle="Tambah baju baru ke lemari sekarang."
+                subtitle="Tambah pakaian baru ke lemari untuk dipilih."
               />
             }
             renderItem={({ item }) => {
               const isChecked = selectedWardrobeIds.includes(item.id);
               return (
                 <TouchableOpacity
-                  style={[styles.modalItemRow, isChecked && styles.modalItemRowChecked]}
+                  style={[styles.modalItemCard, isChecked && styles.modalItemCardChecked]}
                   onPress={() => toggleWardrobeSelect(item.id)}
                   activeOpacity={0.7}
                 >
@@ -474,14 +499,23 @@ export function OrderForm({
                     <Image source={{ uri: item.foto_uri }} style={styles.modalItemThumb} />
                   ) : (
                     <View style={[styles.modalItemThumb, styles.clothThumbEmpty]}>
-                      <Ionicons name="shirt-outline" size={18} color={colors.subtext} />
+                      <Ionicons name="shirt-outline" size={22} color={colors.subtext} />
                     </View>
                   )}
                   <View style={styles.modalItemInfo}>
-                    <Text style={styles.modalItemName}>{item.nama_baju}</Text>
-                    <View style={styles.clothTagsRow}>
-                      <Text style={styles.modalItemCat}>{item.nama_kategori}</Text>
-                      {item.merk ? <Text style={styles.modalItemMerk}>• {item.merk}</Text> : null}
+                    <Text style={styles.modalItemName} numberOfLines={1}>
+                      {item.nama_baju}
+                    </Text>
+                    <View style={styles.modalItemTagsRow}>
+                      <View style={styles.tagKategori}>
+                        <Text style={styles.tagKategoriText}>{item.nama_kategori}</Text>
+                      </View>
+                      {item.merk ? (
+                        <View style={styles.tagMerk}>
+                          <Ionicons name="pricetag" size={10} color="#0284C7" />
+                          <Text style={styles.tagMerkText}>{item.merk}</Text>
+                        </View>
+                      ) : null}
                     </View>
                   </View>
                   <Ionicons
@@ -499,19 +533,21 @@ export function OrderForm({
             <TouchableOpacity
               style={styles.modalAddNewBtn}
               onPress={() => setShowAddNewBajuModal(true)}
+              activeOpacity={0.8}
             >
-              <Ionicons name="add-circle-outline" size={20} color={colors.accent} />
+              <Ionicons name="add-circle" size={18} color={colors.accent} />
               <Text style={styles.modalAddNewText}>Tambah Baju Baru</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.modalDoneBtn}
               onPress={() => setWardrobeModalVisible(false)}
+              activeOpacity={0.85}
             >
               <Text style={styles.modalDoneText}>Selesai ({selectedWardrobeIds.length})</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </SafeAreaView>
 
         {/* Sub-modal untuk Tambah Baju Baru dari Dalam Picker */}
         <Modal
@@ -519,11 +555,17 @@ export function OrderForm({
           animationType="slide"
           onRequestClose={() => setShowAddNewBajuModal(false)}
         >
-          <View style={styles.modalFullContainer}>
-            <View style={styles.modalFullHeader}>
-              <Text style={styles.modalFullTitle}>Tambah Baju ke Lemari</Text>
-              <TouchableOpacity onPress={() => setShowAddNewBajuModal(false)}>
-                <Ionicons name="close" size={24} color={colors.text} />
+          <SafeAreaView style={styles.modalSafeContainer} edges={['top', 'bottom']}>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={styles.modalHeaderTitle}>Tambah Baju ke Lemari</Text>
+                <Text style={styles.modalHeaderSubtitle}>Baju baru akan otomatis dipilih untuk order ini</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowAddNewBajuModal(false)}
+                style={styles.modalCloseBtn}
+              >
+                <Ionicons name="close" size={22} color={colors.text} />
               </TouchableOpacity>
             </View>
             <WardrobeForm
@@ -535,7 +577,7 @@ export function OrderForm({
                 setShowAddNewBajuModal(false);
               }}
             />
-          </View>
+          </SafeAreaView>
         </Modal>
       </Modal>
     </ScrollView>
@@ -658,52 +700,71 @@ const styles = StyleSheet.create({
     color: colors.accent,
   },
   selectedClothesList: {
-    gap: spacing.xs,
+    gap: 6,
     marginTop: 4,
   },
   selectedClothRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.background,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     padding: 8,
     gap: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
   },
   clothThumb: {
-    width: 40,
-    height: 40,
-    borderRadius: 6,
+    width: 44,
+    height: 44,
+    borderRadius: radius.sm,
     backgroundColor: '#E5E7EB',
   },
   clothThumbEmpty: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E5E7EB',
+    backgroundColor: '#F3F4F6',
   },
   clothInfo: {
     flex: 1,
+    gap: 2,
   },
   clothName: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
   clothTagsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 1,
   },
-  clothCat: {
-    fontSize: 11,
-    color: colors.subtext,
+  tagKategori: {
+    backgroundColor: '#E6F4FE',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
   },
-  clothMerk: {
-    fontSize: 11,
+  tagKategoriText: {
+    fontSize: 10,
+    color: colors.accent,
+    fontWeight: '600',
+  },
+  tagMerk: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: '#E0F2FE',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+  },
+  tagMerkText: {
+    fontSize: 10,
     color: '#0284C7',
     fontWeight: '600',
+  },
+  removeClothBtn: {
+    padding: 4,
   },
   emptyClothesBox: {
     alignItems: 'center',
@@ -714,6 +775,16 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderRadius: radius.sm,
     gap: 4,
+    backgroundColor: colors.background,
+  },
+  emptyIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#E6F4FE',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
   emptyClothesText: {
     fontSize: 13,
@@ -917,23 +988,34 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 16,
   },
-  modalFullContainer: {
+  modalSafeContainer: {
     flex: 1,
     backgroundColor: colors.background,
   },
-  modalFullHeader: {
+  modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     backgroundColor: colors.card,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  modalFullTitle: {
+  modalHeaderTitle: {
     fontSize: 17,
     fontWeight: '700',
     color: colors.text,
+  },
+  modalHeaderSubtitle: {
+    fontSize: 12,
+    color: colors.subtext,
+    marginTop: 2,
+  },
+  modalCloseBtn: {
+    padding: 6,
+    borderRadius: radius.sm,
+    backgroundColor: colors.background,
   },
   modalSearchBox: {
     flexDirection: 'row',
@@ -942,8 +1024,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    margin: spacing.md,
-    marginBottom: spacing.xs,
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -954,9 +1036,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   modalChipsRow: {
-    gap: spacing.xs,
+    gap: 6,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: 4,
   },
   modalChip: {
     paddingHorizontal: 12,
@@ -984,7 +1066,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingBottom: 90,
   },
-  modalItemRow: {
+  modalItemCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.card,
@@ -994,32 +1076,30 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  modalItemRowChecked: {
+  modalItemCardChecked: {
     borderColor: colors.accent,
     backgroundColor: '#F0FDF4',
   },
   modalItemThumb: {
-    width: 44,
-    height: 44,
-    borderRadius: 8,
+    width: 48,
+    height: 48,
+    borderRadius: radius.sm,
     backgroundColor: '#F3F4F6',
   },
   modalItemInfo: {
     flex: 1,
+    gap: 2,
   },
   modalItemName: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.text,
   },
-  modalItemCat: {
-    fontSize: 12,
-    color: colors.subtext,
-  },
-  modalItemMerk: {
-    fontSize: 12,
-    color: '#0284C7',
-    fontWeight: '600',
+  modalItemTagsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
   },
   modalFooter: {
     position: 'absolute',
@@ -1038,8 +1118,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 12,
+    gap: 6,
+    paddingVertical: 13,
     borderRadius: radius.md,
     backgroundColor: '#E6F4FE',
   },
@@ -1052,9 +1132,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderRadius: radius.md,
     backgroundColor: colors.accent,
+    shadowColor: colors.accent,
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    elevation: 3,
   },
   modalDoneText: {
     fontSize: 14,
