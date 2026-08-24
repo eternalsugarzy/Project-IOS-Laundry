@@ -1,7 +1,8 @@
 // components/StatusBadge.tsx
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing } from '../constants/theme';
 import { OrderStatus } from '../db/orders';
+import { useTheme } from '../context/ThemeContext';
 
 const LABELS: Record<OrderStatus, string> = {
   diproses: 'Diproses',
@@ -9,22 +10,39 @@ const LABELS: Record<OrderStatus, string> = {
   sudah_diambil: 'Sudah Diambil',
 };
 
-const BADGE_COLORS: Record<OrderStatus, string> = {
-  diproses: colors.statusDiproses,
-  siap_diambil: colors.statusSiap,
-  sudah_diambil: colors.statusSelesai,
-};
-
 export function StatusBadge({ status }: { status: OrderStatus }) {
-  const color = BADGE_COLORS[status];
+  const { colors, isDark } = useTheme();
+
+  const badgeColor =
+    status === 'diproses'
+      ? colors.warning
+      : status === 'siap_diambil'
+      ? colors.accent
+      : colors.success;
+
+  const bgColor =
+    status === 'diproses'
+      ? colors.warningLight
+      : status === 'siap_diambil'
+      ? colors.accentLight
+      : colors.successLight;
+
   return (
-    <View style={[styles.badge, { backgroundColor: `${color}22` }]}>
-      <Text style={[styles.text, { color }]}>{LABELS[status]}</Text>
+    <View style={[styles.badge, { backgroundColor: bgColor }]}>
+      <Text style={[styles.text, { color: badgeColor }]}>{LABELS[status]}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: { paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, alignSelf: 'flex-start' },
-  text: { fontSize: 12, fontWeight: '600' },
+  badge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+    alignSelf: 'flex-start',
+  },
+  text: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
 });

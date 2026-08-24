@@ -1,9 +1,10 @@
 // components/OrderCard.tsx
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing } from '../constants/theme';
 import { Order } from '../db/orders';
 import { StatusBadge } from './StatusBadge';
+import { useTheme } from '../context/ThemeContext';
 
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-');
@@ -19,36 +20,52 @@ export function OrderCard({
   itemCount: number;
   onPress: () => void;
 }) {
+  const { colors, isDark } = useTheme();
+
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        },
+      ]}
+      onPress={onPress}
+      activeOpacity={0.7}
+    >
       <View style={styles.headerRow}>
         <View style={styles.placeContainer}>
-          <View style={styles.iconCircle}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.accentLight }]}>
             <Ionicons name="storefront-outline" size={16} color={colors.accent} />
           </View>
-          <Text style={styles.place}>{order.nama_tempat}</Text>
+          <Text style={[styles.place, { color: colors.text }]}>{order.nama_tempat}</Text>
         </View>
         <StatusBadge status={order.status} />
       </View>
 
       <View style={styles.dateRow}>
         <Ionicons name="calendar-outline" size={14} color={colors.subtext} />
-        <Text style={styles.dates}>
+        <Text style={[styles.dates, { color: colors.subtext }]}>
           {formatDate(order.tanggal_mulai)}
           {order.tanggal_selesai ? ` → ${formatDate(order.tanggal_selesai)}` : ' (Estimasi belum diatur)'}
         </Text>
       </View>
 
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
       <View style={styles.footerRow}>
         <View style={styles.priceBox}>
-          <Text style={styles.priceLabel}>Total Biaya</Text>
-          <Text style={styles.price}>Rp {order.harga_total.toLocaleString('id-ID')}</Text>
+          <Text style={[styles.priceLabel, { color: colors.subtext }]}>Total Biaya</Text>
+          <Text style={[styles.price, { color: colors.text }]}>
+            Rp {order.harga_total.toLocaleString('id-ID')}
+          </Text>
         </View>
-        <View style={styles.itemBadge}>
+        <View style={[styles.itemBadge, { backgroundColor: colors.accentLight }]}>
           <Ionicons name="shirt-outline" size={13} color={colors.accent} />
-          <Text style={styles.itemCountText}>{itemCount} Pakaian</Text>
+          <Text style={[styles.itemCountText, { color: colors.accent }]}>
+            {itemCount} Pakaian
+          </Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -57,12 +74,10 @@ export function OrderCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.md,
     marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
     shadowColor: '#000',
     shadowOpacity: 0.03,
     shadowRadius: 5,
@@ -85,14 +100,12 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#E6F4FE',
     alignItems: 'center',
     justifyContent: 'center',
   },
   place: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   dateRow: {
     flexDirection: 'row',
@@ -102,11 +115,9 @@ const styles = StyleSheet.create({
   },
   dates: {
     fontSize: 12,
-    color: colors.subtext,
   },
   divider: {
     height: 1,
-    backgroundColor: colors.border,
     marginVertical: spacing.sm,
   },
   footerRow: {
@@ -119,20 +130,17 @@ const styles = StyleSheet.create({
   },
   priceLabel: {
     fontSize: 10,
-    color: colors.subtext,
     textTransform: 'uppercase',
     fontWeight: '600',
   },
   price: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.text,
   },
   itemBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E6F4FE',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.sm,
@@ -140,6 +148,5 @@ const styles = StyleSheet.create({
   itemCountText: {
     fontSize: 12,
     fontWeight: '600',
-    color: colors.accent,
   },
 });

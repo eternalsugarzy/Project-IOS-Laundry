@@ -11,7 +11,8 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 import { Category, getAllCategories } from '../db/categories';
 import { WardrobeInput } from '../db/wardrobe';
 import { promptAndPickPhoto, deletePhoto } from '../lib/photos';
@@ -26,6 +27,7 @@ export function WardrobeForm({
   onSubmit: (input: WardrobeInput) => void;
   submitLabel: string;
 }) {
+  const { colors, isDark } = useTheme();
   const [categories, setCategories] = useState<Category[]>(() => getAllCategories());
   const [nama, setNama] = useState(initial?.nama_baju ?? '');
   const [merk, setMerk] = useState(initial?.merk ?? '');
@@ -77,12 +79,22 @@ export function WardrobeForm({
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       {/* Input Nama Baju */}
       <View style={styles.section}>
-        <Text style={styles.label}>Nama Pakaian</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Nama Pakaian</Text>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              color: colors.text,
+            },
+          ]}
           value={nama}
           onChangeText={setNama}
           placeholder="Contoh: Kemeja Formal Putih, Kaos Oversize"
@@ -92,9 +104,16 @@ export function WardrobeForm({
 
       {/* Input Merk Pakaian */}
       <View style={styles.section}>
-        <Text style={styles.label}>Merk / Brand (Opsional)</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Merk / Brand (Opsional)</Text>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            {
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+              color: colors.text,
+            },
+          ]}
           value={merk}
           onChangeText={setMerk}
           placeholder="Contoh: Uniqlo, Zara, H&M, Erigo, Nike"
@@ -104,7 +123,7 @@ export function WardrobeForm({
 
       {/* Picker Kategori */}
       <View style={styles.section}>
-        <Text style={styles.label}>Kategori</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Kategori</Text>
         <CategoryPicker
           categories={categories}
           selectedId={categoryId}
@@ -118,17 +137,40 @@ export function WardrobeForm({
 
       {/* Upload Foto Baju */}
       <View style={styles.section}>
-        <Text style={styles.label}>Foto Pakaian (Opsional)</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Foto Pakaian (Opsional)</Text>
         {fotoUri ? (
-          <View style={styles.photoContainer}>
+          <View
+            style={[
+              styles.photoContainer,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
+            ]}
+          >
             <Image source={{ uri: fotoUri }} style={styles.photoPreview} />
             <View style={styles.photoActions}>
-              <TouchableOpacity style={styles.photoActionBtn} onPress={handlePickPhoto}>
+              <TouchableOpacity
+                style={[
+                  styles.photoActionBtn,
+                  {
+                    backgroundColor: colors.background,
+                    borderColor: colors.border,
+                  },
+                ]}
+                onPress={handlePickPhoto}
+              >
                 <Ionicons name="camera" size={16} color={colors.accent} />
-                <Text style={styles.photoActionText}>Ganti Foto</Text>
+                <Text style={[styles.photoActionText, { color: colors.accent }]}>Ganti Foto</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.photoActionBtn, { borderColor: '#FCA5A5' }]}
+                style={[
+                  styles.photoActionBtn,
+                  {
+                    backgroundColor: colors.background,
+                    borderColor: colors.danger,
+                  },
+                ]}
                 onPress={handleRemovePhoto}
               >
                 <Ionicons name="trash" size={16} color={colors.danger} />
@@ -137,18 +179,40 @@ export function WardrobeForm({
             </View>
           </View>
         ) : (
-          <TouchableOpacity style={styles.photoPlaceholder} onPress={handlePickPhoto} activeOpacity={0.7}>
-            <View style={styles.cameraIconCircle}>
+          <TouchableOpacity
+            style={[
+              styles.photoPlaceholder,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
+            ]}
+            onPress={handlePickPhoto}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.cameraIconCircle, { backgroundColor: colors.accentLight }]}>
               <Ionicons name="camera-outline" size={26} color={colors.accent} />
             </View>
-            <Text style={styles.photoTitle}>Ambil / Pilih Foto Baju</Text>
-            <Text style={styles.photoSubtitle}>Membantu mengidentifikasi baju saat pengambilan</Text>
+            <Text style={[styles.photoTitle, { color: colors.text }]}>Ambil / Pilih Foto Baju</Text>
+            <Text style={[styles.photoSubtitle, { color: colors.subtext }]}>
+              Membantu mengidentifikasi baju saat pengambilan
+            </Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* Tombol Simpan */}
-      <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} activeOpacity={0.8}>
+      <TouchableOpacity
+        style={[
+          styles.submitButton,
+          {
+            backgroundColor: colors.accent,
+            shadowColor: colors.accent,
+          },
+        ]}
+        onPress={handleSubmit}
+        activeOpacity={0.8}
+      >
         <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
         <Text style={styles.submitText}>{submitLabel}</Text>
       </TouchableOpacity>
@@ -159,7 +223,6 @@ export function WardrobeForm({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     padding: spacing.md,
@@ -172,32 +235,26 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text,
     marginLeft: 2,
   },
   input: {
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
     fontSize: 15,
-    color: colors.text,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   photoContainer: {
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
   },
   photoPreview: {
     width: '100%',
     height: 220,
     borderRadius: radius.sm,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#94A3B8',
   },
   photoActions: {
     flexDirection: 'row',
@@ -214,20 +271,15 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
   },
   photoActionText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.accent,
   },
   photoPlaceholder: {
     height: 150,
     borderRadius: radius.md,
-    backgroundColor: colors.card,
     borderWidth: 1.5,
-    borderColor: '#D1D5DB',
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
@@ -238,18 +290,15 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#E6F4FE',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
   photoTitle: {
-    color: colors.text,
     fontSize: 14,
     fontWeight: '600',
   },
   photoSubtitle: {
-    color: colors.subtext,
     fontSize: 12,
     textAlign: 'center',
   },
@@ -258,11 +307,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 15,
     marginTop: spacing.sm,
-    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 4,

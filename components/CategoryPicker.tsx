@@ -1,7 +1,18 @@
+// components/CategoryPicker.tsx
 import { useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, FlatList, TextInput, Alert, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Modal,
+  FlatList,
+  TextInput,
+  Alert,
+  StyleSheet,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 import { Category, createCategory } from '../db/categories';
 
 export function CategoryPicker({
@@ -15,6 +26,7 @@ export function CategoryPicker({
   onChange: (id: number) => void;
   onCategoryCreated: (category: Category) => void;
 }) {
+  const { colors, isDark } = useTheme();
   const [visible, setVisible] = useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [newCatName, setNewCatName] = useState('');
@@ -38,18 +50,47 @@ export function CategoryPicker({
 
   return (
     <>
-      <TouchableOpacity style={styles.field} onPress={() => setVisible(true)}>
-        <Text style={selected ? styles.value : styles.placeholder}>
+      <TouchableOpacity
+        style={[
+          styles.field,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+        onPress={() => setVisible(true)}
+      >
+        <Text style={[styles.value, { color: selected ? colors.text : colors.subtext }]}>
           {selected ? selected.nama_kategori : 'Pilih kategori'}
         </Text>
         <Ionicons name="chevron-down-outline" size={18} color={colors.subtext} />
       </TouchableOpacity>
-      <Modal visible={visible} animationType="slide" transparent onRequestClose={() => setVisible(false)}>
+
+      <Modal
+        visible={visible}
+        animationType="slide"
+        transparent
+        presentationStyle="overFullScreen"
+        onRequestClose={() => setVisible(false)}
+      >
         <View style={styles.overlay}>
-          <View style={styles.sheet}>
-            <View style={styles.header}>
-              <Text style={styles.sheetTitle}>Pilih Kategori Baju</Text>
-              <TouchableOpacity onPress={() => { setVisible(false); setIsAddingNew(false); }}>
+          <View
+            style={[
+              styles.sheet,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <View style={[styles.header, { borderBottomColor: colors.border }]}>
+              <Text style={[styles.sheetTitle, { color: colors.text }]}>Pilih Kategori Baju</Text>
+              <TouchableOpacity
+                onPress={() => {
+                  setVisible(false);
+                  setIsAddingNew(false);
+                }}
+              >
                 <Ionicons name="close" size={22} color={colors.subtext} />
               </TouchableOpacity>
             </View>
@@ -59,14 +100,18 @@ export function CategoryPicker({
               keyExtractor={(c) => String(c.id)}
               renderItem={({ item }) => (
                 <TouchableOpacity
-                  style={styles.row}
+                  style={[styles.row, { borderBottomColor: colors.border }]}
                   onPress={() => {
                     onChange(item.id);
                     setVisible(false);
                   }}
                 >
-                  <Text style={styles.rowText}>{item.nama_kategori}</Text>
-                  {item.id === selectedId && <Ionicons name="checkmark-circle" size={20} color={colors.accent} />}
+                  <Text style={[styles.rowText, { color: colors.text }]}>
+                    {item.nama_kategori}
+                  </Text>
+                  {item.id === selectedId && (
+                    <Ionicons name="checkmark-circle" size={20} color={colors.accent} />
+                  )}
                 </TouchableOpacity>
               )}
             />
@@ -74,24 +119,42 @@ export function CategoryPicker({
             {isAddingNew ? (
               <View style={styles.inlineAddBox}>
                 <TextInput
-                  style={styles.inlineInput}
+                  style={[
+                    styles.inlineInput,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                      color: colors.text,
+                    },
+                  ]}
                   placeholder="Nama kategori baru..."
                   placeholderTextColor={colors.subtext}
                   value={newCatName}
                   onChangeText={setNewCatName}
                   autoFocus
                 />
-                <TouchableOpacity style={styles.inlineSaveBtn} onPress={handleSaveNewCategory}>
+                <TouchableOpacity
+                  style={[styles.inlineSaveBtn, { backgroundColor: colors.accent }]}
+                  onPress={handleSaveNewCategory}
+                >
                   <Text style={styles.inlineSaveText}>Simpan</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.inlineCancelBtn} onPress={() => setIsAddingNew(false)}>
-                  <Text style={styles.inlineCancelText}>Batal</Text>
+                <TouchableOpacity
+                  style={styles.inlineCancelBtn}
+                  onPress={() => setIsAddingNew(false)}
+                >
+                  <Text style={[styles.inlineCancelText, { color: colors.subtext }]}>Batal</Text>
                 </TouchableOpacity>
               </View>
             ) : (
-              <TouchableOpacity style={styles.addRow} onPress={() => setIsAddingNew(true)}>
+              <TouchableOpacity
+                style={styles.addRow}
+                onPress={() => setIsAddingNew(true)}
+              >
                 <Ionicons name="add-circle-outline" size={20} color={colors.accent} />
-                <Text style={styles.addText}>Tambah kategori baru</Text>
+                <Text style={[styles.addText, { color: colors.accent }]}>
+                  Tambah kategori baru
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -106,45 +169,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.card,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     padding: spacing.md,
+    borderWidth: 1,
   },
-  value: { color: colors.text, fontSize: 16 },
-  placeholder: { color: colors.subtext, fontSize: 16 },
-  overlay: { flex: 1, backgroundColor: '#00000055', justifyContent: 'flex-end' },
+  value: { fontSize: 15, fontWeight: '500' },
+  overlay: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.55)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: colors.card,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     padding: spacing.md,
-    maxHeight: '70%',
+    maxHeight: '75%',
+    borderTopWidth: 1,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
     paddingBottom: spacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   sheetTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: 13,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
-  rowText: { fontSize: 16, color: colors.text },
-  addRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, gap: spacing.xs },
-  addText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  rowText: { fontSize: 15, fontWeight: '500' },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    gap: spacing.xs,
+  },
+  addText: { fontSize: 14, fontWeight: '600' },
   inlineAddBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -153,17 +217,13 @@ const styles = StyleSheet.create({
   },
   inlineInput: {
     flex: 1,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.sm,
     paddingVertical: 8,
     fontSize: 14,
-    color: colors.text,
   },
   inlineSaveBtn: {
-    backgroundColor: colors.accent,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
@@ -178,7 +238,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   inlineCancelText: {
-    color: colors.subtext,
     fontSize: 13,
   },
 });

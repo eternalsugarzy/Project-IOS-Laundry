@@ -1,8 +1,19 @@
 // components/PickupChecklistModal.tsx
 import { useEffect, useState } from 'react';
-import { View, Text, Modal, FlatList, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  Modal,
+  FlatList,
+  TouchableOpacity,
+  Image,
+  StyleSheet,
+  Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 import { Order, updateOrderStatus } from '../db/orders';
 import { OrderItem, setPickupResult } from '../db/items';
 import { cancelForOrder } from '../lib/notifications';
@@ -20,6 +31,11 @@ export function PickupChecklistModal({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const safeTopPadding = Math.max(insets.top, Platform.OS === 'ios' ? 52 : 24);
+  const safeBottomPadding = Math.max(insets.bottom, Platform.OS === 'ios' ? 24 : 16);
+
   const [checked, setChecked] = useState<Set<number>>(new Set());
 
   useEffect(() => {
@@ -43,67 +59,150 @@ export function PickupChecklistModal({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Cek Baju yang Diambil</Text>
-        <TouchableOpacity onPress={onClose}>
-          <Ionicons name="close" size={24} color={colors.text} />
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
+      <View
+        style={[
+          styles.container,
+          {
+            backgroundColor: colors.background,
+            paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
+            paddingBottom: safeBottomPadding,
+          },
+        ]}
+      >
+        <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: colors.card }]}>
+          <View>
+            <Text style={[styles.title, { color: colors.text }]}>Cek Baju yang Diambil</Text>
+            <Text style={[styles.subtitle, { color: colors.subtext }]}>
+              Centang baju yang diterima. Yang tidak dicentang otomatis "Hilang".
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={onClose}
+            style={[styles.closeBtn, { backgroundColor: colors.background }]}
+          >
+            <Ionicons name="close" size={22} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+
+        <FlatList
+          data={items}
+          keyExtractor={(i) => String(i.id)}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => {
+            const isChecked = checked.has(item.id);
+            return (
+              <TouchableOpacity
+                style={[
+                  styles.row,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: isChecked ? colors.accent : colors.border,
+                  },
+                  isChecked && {
+                    backgroundColor: isDark ? 'rgba(74, 222, 128, 0.1)' : '#F0FDF4',
+                  },
+                ]}
+                onPress={() => toggle(item.id)}
+                activeOpacity={0.7}
+              >
+                {item.foto_uri ? (
+                  <Image source={{ uri: item.foto_uri }} style={styles.thumb} />
+                ) : (
+                  <View
+                    style={[
+                      styles.thumb,
+                      styles.thumbPlaceholder,
+                      { backgroundColor: isDark ? '#334155' : '#F3F4F6' },
+                    ]}
+                  >
+                    <Ionicons name="shirt-outline" size={18} color={colors.subtext} />
+                  </View>
+                )}
+                <View style={styles.info}>
+                  <Text style={[styles.nama, { color: colors.text }]}>{item.nama_baju}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Text style={{ fontSize: 11, color: colors.subtext }}>{item.nama_kategori}</Text>
+                    {item.merk ? (
+                      <Text style={{ fontSize: 11, color: '#0284C7', fontWeight: '600' }}>
+                        • {item.merk}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+                <Ionicons
+                  name={isChecked ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color={isChecked ? colors.accent : colors.subtext}
+                />
+              </TouchableOpacity>
+            );
+          }}
+        />
+
+        <TouchableOpacity
+          style={[
+            styles.confirmBtn,
+            { backgroundColor: colors.accent, shadowColor: colors.accent },
+          ]}
+          onPress={handleConfirm}
+          activeOpacity={0.85}
+        >
+          <Ionicons name="checkmark-done" size={20} color="#FFFFFF" />
+          <Text style={styles.confirmText}>
+            Konfirmasi Pengambilan ({checked.size}/{items.length})
+          </Text>
         </TouchableOpacity>
       </View>
-      <Text style={styles.subtitle}>
-        Centang baju yang benar-benar kamu ambil. Yang tidak dicentang akan ditandai "Hilang".
-      </Text>
-      <FlatList
-        data={items}
-        keyExtractor={(i) => String(i.id)}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <TouchableOpacity style={styles.row} onPress={() => toggle(item.id)}>
-            {item.foto_uri ? (
-              <Image source={{ uri: item.foto_uri }} style={styles.thumb} />
-            ) : (
-              <View style={[styles.thumb, styles.thumbPlaceholder]}>
-                <Ionicons name="shirt-outline" size={18} color={colors.subtext} />
-              </View>
-            )}
-            <Text style={styles.nama}>{item.nama_baju}</Text>
-            <Ionicons
-              name={checked.has(item.id) ? 'checkbox' : 'square-outline'}
-              size={22}
-              color={checked.has(item.id) ? colors.accent : colors.subtext}
-            />
-          </TouchableOpacity>
-        )}
-      />
-      <TouchableOpacity style={styles.confirmBtn} onPress={handleConfirm}>
-        <Text style={styles.confirmText}>Konfirmasi Pengambilan</Text>
-      </TouchableOpacity>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.md },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 13, color: colors.subtext, paddingHorizontal: spacing.md, marginBottom: spacing.sm },
-  list: { paddingHorizontal: spacing.md, gap: spacing.sm },
+  container: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: spacing.md,
+    borderBottomWidth: 1,
+  },
+  title: { fontSize: 17, fontWeight: '700' },
+  subtitle: { fontSize: 12, marginTop: 2 },
+  closeBtn: {
+    padding: 6,
+    borderRadius: radius.sm,
+  },
+  list: { padding: spacing.md, gap: spacing.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.sm,
+    borderWidth: 1,
   },
-  thumb: { width: 40, height: 40, borderRadius: radius.sm },
-  thumbPlaceholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  nama: { flex: 1, fontSize: 14, color: colors.text },
+  thumb: { width: 44, height: 44, borderRadius: radius.sm },
+  thumbPlaceholder: { alignItems: 'center', justifyContent: 'center' },
+  info: { flex: 1, gap: 2 },
+  nama: { fontSize: 14, fontWeight: '600' },
   confirmBtn: {
-    backgroundColor: colors.accent,
+    flexDirection: 'row',
+    gap: spacing.xs,
     borderRadius: radius.md,
-    padding: spacing.md,
+    paddingVertical: 14,
     alignItems: 'center',
+    justifyContent: 'center',
     margin: spacing.md,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
   },
-  confirmText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+  confirmText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
 });

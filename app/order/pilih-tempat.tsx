@@ -1,14 +1,30 @@
 // app/order/pilih-tempat.tsx
 import { useCallback, useState } from 'react';
-import { View, Text, TextInput, FlatList, TouchableOpacity, Modal, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  FlatList,
+  TouchableOpacity,
+  Modal,
+  StyleSheet,
+  Platform,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius } from '../../constants/theme';
+import { spacing, radius } from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 import { getAllPlaces, searchPlaces, createPlace, Place } from '../../db/places';
 import { PlaceForm } from '../../components/PlaceForm';
 import { EmptyState } from '../../components/EmptyState';
 
 export default function PilihTempatScreen() {
+  const { colors, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const safeTopPadding = Math.max(insets.top, Platform.OS === 'ios' ? 52 : 24);
+  const safeBottomPadding = Math.max(insets.bottom, Platform.OS === 'ios' ? 24 : 16);
+
   const [search, setSearch] = useState('');
   const [places, setPlaces] = useState<Place[]>([]);
   const [showAdd, setShowAdd] = useState(false);
@@ -33,16 +49,28 @@ export default function PilihTempatScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.instructionBox}>
-        <Text style={styles.instructionTitle}>Pilih Lokasi Laundry</Text>
-        <Text style={styles.instructionSub}>Pilih tempat laundry yang akan mengerjakan order ini</Text>
+        <Text style={[styles.instructionTitle, { color: colors.text }]}>
+          Pilih Lokasi Laundry
+        </Text>
+        <Text style={[styles.instructionSub, { color: colors.subtext }]}>
+          Pilih tempat laundry yang akan mengerjakan order ini
+        </Text>
       </View>
 
-      <View style={styles.searchBox}>
+      <View
+        style={[
+          styles.searchBox,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+      >
         <Ionicons name="search-outline" size={18} color={colors.subtext} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: colors.text }]}
           placeholder="Cari tempat laundry..."
           placeholderTextColor={colors.subtext}
           value={search}
@@ -59,6 +87,7 @@ export default function PilihTempatScreen() {
         data={places}
         keyExtractor={(p) => String(p.id)}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <EmptyState
             icon="storefront-outline"
@@ -67,18 +96,40 @@ export default function PilihTempatScreen() {
           />
         }
         renderItem={({ item }) => (
-          <TouchableOpacity style={styles.row} onPress={() => selectPlace(item)} activeOpacity={0.7}>
-            <View style={styles.placeIcon}>
+          <TouchableOpacity
+            style={[
+              styles.row,
+              {
+                backgroundColor: colors.card,
+                borderColor: item.is_favorite
+                  ? isDark
+                    ? '#854D0E'
+                    : '#FDE68A'
+                  : colors.border,
+              },
+              item.is_favorite
+                ? { backgroundColor: isDark ? 'rgba(234, 179, 8, 0.08)' : '#FEFCE8' }
+                : null,
+            ]}
+            onPress={() => selectPlace(item)}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.placeIcon, { backgroundColor: colors.accentLight }]}>
               <Ionicons name="storefront-outline" size={20} color={colors.accent} />
             </View>
             <View style={styles.placeInfo}>
-              <Text style={styles.nama}>{item.nama_tempat}</Text>
+              <View style={styles.placeTitleRow}>
+                <Text style={[styles.nama, { color: colors.text }]}>{item.nama_tempat}</Text>
+                {item.is_favorite ? <Ionicons name="star" size={14} color="#EAB308" /> : null}
+              </View>
               {item.alamat ? (
-                <Text style={styles.alamat} numberOfLines={1}>
+                <Text style={[styles.alamat, { color: colors.subtext }]} numberOfLines={1}>
                   {item.alamat}
                 </Text>
               ) : (
-                <Text style={[styles.alamat, { fontStyle: 'italic' }]}>Alamat belum diatur</Text>
+                <Text style={[styles.alamat, { color: colors.subtext, fontStyle: 'italic' }]}>
+                  Alamat belum diatur
+                </Text>
               )}
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
@@ -86,82 +137,126 @@ export default function PilihTempatScreen() {
         )}
       />
 
-      <TouchableOpacity style={styles.addButton} onPress={() => setShowAdd(true)} activeOpacity={0.8}>
+      <TouchableOpacity
+        style={[
+          styles.addButton,
+          {
+            backgroundColor: colors.accent,
+            shadowColor: colors.accent,
+          },
+        ]}
+        onPress={() => setShowAdd(true)}
+        activeOpacity={0.85}
+      >
         <Ionicons name="add" size={20} color="#FFFFFF" />
         <Text style={styles.addButtonText}>Tambah Tempat Baru</Text>
       </TouchableOpacity>
 
-      <Modal visible={showAdd} animationType="slide" onRequestClose={() => setShowAdd(false)}>
-        <View style={styles.modalHeader}>
-          <Text style={styles.modalTitle}>Tempat Laundry Baru</Text>
-          <TouchableOpacity onPress={() => setShowAdd(false)}>
-            <Ionicons name="close" size={24} color={colors.text} />
-          </TouchableOpacity>
+      {/* Consistent Modal Tambah Tempat dengan PageSheet & Safe Insets */}
+      <Modal
+        visible={showAdd}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowAdd(false)}
+      >
+        <View
+          style={[
+            styles.modalSafeContainer,
+            {
+              backgroundColor: colors.background,
+              paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
+              paddingBottom: safeBottomPadding,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.modalHeader,
+              {
+                backgroundColor: colors.card,
+                borderBottomColor: colors.border,
+              },
+            ]}
+          >
+            <View>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>Tempat Laundry Baru</Text>
+              <Text style={[styles.modalSubtitle, { color: colors.subtext }]}>
+                Daftarkan dan langsung pilih untuk order ini
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setShowAdd(false)}
+              style={[styles.modalCloseBtn, { backgroundColor: colors.background }]}
+            >
+              <Ionicons name="close" size={22} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+          <PlaceForm
+            submitLabel="Simpan & Lanjutkan"
+            onSubmit={(input) => {
+              const created = createPlace(input);
+              setShowAdd(false);
+              router.push(`/order/new?placeId=${created.id}`);
+            }}
+          />
         </View>
-        <PlaceForm
-          submitLabel="Simpan & Lanjutkan"
-          onSubmit={(input) => {
-            const created = createPlace(input);
-            setShowAdd(false);
-            router.push(`/order/new?placeId=${created.id}`);
-          }}
-        />
       </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
+  container: {
+    flex: 1,
+    padding: spacing.md,
+  },
   instructionBox: {
     marginBottom: spacing.xs,
   },
   instructionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors.text,
   },
   instructionSub: {
     fontSize: 12,
-    color: colors.subtext,
     marginTop: 2,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     marginVertical: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
   },
-  searchInput: { flex: 1, paddingVertical: 10, color: colors.text, fontSize: 14 },
-  list: { gap: spacing.sm, paddingBottom: 80 },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 14 },
+  list: { gap: spacing.sm, paddingBottom: 90 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
     gap: spacing.sm,
   },
   placeIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#E6F4FE',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   placeInfo: {
     flex: 1,
   },
-  nama: { fontSize: 15, fontWeight: '600', color: colors.text },
-  alamat: { fontSize: 12, color: colors.subtext, marginTop: 2 },
+  placeTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  nama: { fontSize: 15, fontWeight: '700' },
+  alamat: { fontSize: 12, marginTop: 2 },
   addButton: {
     position: 'absolute',
     bottom: spacing.lg,
@@ -171,23 +266,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 14,
-    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 4,
   },
-  addButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
+  addButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  modalSafeContainer: {
+    flex: 1,
+  },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: spacing.md,
-    backgroundColor: colors.card,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
-  modalTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+  modalTitle: { fontSize: 17, fontWeight: '700' },
+  modalSubtitle: { fontSize: 12, marginTop: 2 },
+  modalCloseBtn: {
+    padding: 6,
+    borderRadius: radius.sm,
+  },
 });

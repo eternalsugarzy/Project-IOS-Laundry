@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius } from '../../constants/theme';
+import { spacing, radius } from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 import {
   queryOrders,
   getWeeklySpendingSummary,
@@ -30,6 +31,7 @@ const FILTERS: { label: string; value: OrderStatus | 'semua'; icon: string }[] =
 ];
 
 export default function HomeScreen() {
+  const { colors, isDark } = useTheme();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<OrderStatus | 'semua'>('semua');
   const [orders, setOrders] = useState<Order[]>([]);
@@ -64,9 +66,17 @@ export default function HomeScreen() {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Banner Total Pengeluaran Mingguan */}
-      <View style={styles.spendingCard}>
+      <View
+        style={[
+          styles.spendingCard,
+          {
+            backgroundColor: colors.accent,
+            shadowColor: colors.accent,
+          },
+        ]}
+      >
         <View style={styles.spendingHeader}>
           <View style={styles.spendingTitleRow}>
             <View style={styles.spendingIconBadge}>
@@ -102,10 +112,18 @@ export default function HomeScreen() {
       </View>
 
       {/* Search Input */}
-      <View style={styles.searchBox}>
+      <View
+        style={[
+          styles.searchBox,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+      >
         <Ionicons name="search-outline" size={18} color={colors.subtext} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: colors.text }]}
           placeholder="Cari tempat, baju, atau merk..."
           placeholderTextColor={colors.subtext}
           value={search}
@@ -131,7 +149,13 @@ export default function HomeScreen() {
             return (
               <TouchableOpacity
                 onPress={() => setFilter(item.value)}
-                style={[styles.filterChip, isActive && styles.filterChipActive]}
+                style={[
+                  styles.filterChip,
+                  {
+                    backgroundColor: isActive ? colors.accent : colors.card,
+                    borderColor: isActive ? colors.accent : colors.border,
+                  },
+                ]}
                 activeOpacity={0.7}
               >
                 <Ionicons
@@ -139,7 +163,15 @@ export default function HomeScreen() {
                   size={14}
                   color={isActive ? '#FFFFFF' : colors.subtext}
                 />
-                <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    {
+                      color: isActive ? '#FFFFFF' : colors.subtext,
+                      fontWeight: isActive ? '700' : '600',
+                    },
+                  ]}
+                >
                   {item.label}
                 </Text>
               </TouchableOpacity>
@@ -176,18 +208,15 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
     paddingHorizontal: spacing.md,
   },
   spendingCard: {
-    backgroundColor: colors.accent,
     borderRadius: radius.lg,
     padding: spacing.md,
     marginTop: spacing.md,
-    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
   spendingHeader: {
@@ -244,12 +273,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     marginTop: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
     shadowColor: '#000',
     shadowOpacity: 0.02,
     shadowRadius: 4,
@@ -258,7 +285,6 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     paddingVertical: 11,
-    color: colors.text,
     fontSize: 14,
   },
   filterSection: {
@@ -276,29 +302,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: radius.lg,
-    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  filterChipActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 2,
   },
   filterChipText: {
-    color: colors.subtext,
     fontSize: 12,
-    fontWeight: '600',
-  },
-  filterChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   list: {
     paddingTop: 4,
-    paddingBottom: 80,
+    paddingBottom: 100,
   },
 });

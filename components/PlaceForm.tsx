@@ -11,7 +11,8 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../constants/theme';
+import { radius, spacing } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
 import { PlaceInput } from '../db/places';
 import { promptAndPickPhoto, deletePhoto } from '../lib/photos';
 
@@ -24,6 +25,7 @@ export function PlaceForm({
   onSubmit: (input: PlaceInput) => void;
   submitLabel: string;
 }) {
+  const { colors, isDark } = useTheme();
   const [nama, setNama] = useState(initial?.nama_tempat ?? '');
   const [alamat, setAlamat] = useState(initial?.alamat ?? '');
   const [jamBuka, setJamBuka] = useState(initial?.jam_buka ?? '');
@@ -76,13 +78,19 @@ export function PlaceForm({
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       {/* Nama Tempat & Favorite Toggle */}
       <View style={styles.section}>
         <View style={styles.labelRow}>
-          <Text style={styles.label}>Nama Tempat Laundry</Text>
+          <Text style={[styles.label, { color: colors.text }]}>Nama Tempat Laundry</Text>
           <TouchableOpacity
-            style={styles.favoriteToggle}
+            style={[
+              styles.favoriteToggle,
+              { backgroundColor: isFavorite ? '#FEF3C7' : colors.card, borderColor: colors.border },
+            ]}
             onPress={() => setIsFavorite((prev) => (prev ? 0 : 1))}
           >
             <Ionicons
@@ -90,13 +98,21 @@ export function PlaceForm({
               size={18}
               color={isFavorite ? '#EAB308' : colors.subtext}
             />
-            <Text style={[styles.favoriteText, isFavorite === 1 && styles.favoriteTextActive]}>
+            <Text
+              style={[
+                styles.favoriteText,
+                { color: isFavorite ? '#B45309' : colors.subtext, fontWeight: isFavorite ? '700' : '600' },
+              ]}
+            >
               {isFavorite ? 'Favorit' : 'Tandai Favorit'}
             </Text>
           </TouchableOpacity>
         </View>
         <TextInput
-          style={styles.input}
+          style={[
+            styles.input,
+            { backgroundColor: colors.card, borderColor: colors.border, color: colors.text },
+          ]}
           value={nama}
           onChangeText={setNama}
           placeholder="Contoh: Fresh Laundry, Clean & Speed"
@@ -106,8 +122,13 @@ export function PlaceForm({
 
       {/* Rating Bintang (1 - 5) */}
       <View style={styles.section}>
-        <Text style={styles.label}>Rating Kualitas ({rating} / 5 Bintang)</Text>
-        <View style={styles.starRow}>
+        <Text style={[styles.label, { color: colors.text }]}>Rating Kualitas ({rating} / 5 Bintang)</Text>
+        <View
+          style={[
+            styles.starRow,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
           {[1, 2, 3, 4, 5].map((star) => (
             <TouchableOpacity key={star} onPress={() => setRating(star)} activeOpacity={0.7}>
               <Ionicons
@@ -122,9 +143,13 @@ export function PlaceForm({
 
       {/* Alamat */}
       <View style={styles.section}>
-        <Text style={styles.label}>Alamat / Lokasi (Opsional)</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Alamat / Lokasi (Opsional)</Text>
         <TextInput
-          style={[styles.input, styles.multiline]}
+          style={[
+            styles.input,
+            styles.multiline,
+            { backgroundColor: colors.card, borderColor: colors.border, color: colors.text },
+          ]}
           value={alamat}
           onChangeText={setAlamat}
           placeholder="Contoh: Jl. Kaliurang KM 5 No. 12"
@@ -136,11 +161,14 @@ export function PlaceForm({
 
       {/* Jam Operasional */}
       <View style={styles.section}>
-        <Text style={styles.label}>Jam Operasional (Opsional)</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Jam Operasional (Opsional)</Text>
         <View style={styles.row}>
           <View style={styles.half}>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                { backgroundColor: colors.card, borderColor: colors.border, color: colors.text },
+              ]}
               value={jamBuka}
               onChangeText={setJamBuka}
               placeholder="Buka: 08:00"
@@ -149,7 +177,10 @@ export function PlaceForm({
           </View>
           <View style={styles.half}>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                { backgroundColor: colors.card, borderColor: colors.border, color: colors.text },
+              ]}
               value={jamTutup}
               onChangeText={setJamTutup}
               placeholder="Tutup: 21:00"
@@ -161,9 +192,13 @@ export function PlaceForm({
 
       {/* Review / Catatan Kelebihan */}
       <View style={styles.section}>
-        <Text style={styles.label}>Catatan Review / Kelebihan (Opsional)</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Catatan Review / Kelebihan (Opsional)</Text>
         <TextInput
-          style={[styles.input, styles.multiline]}
+          style={[
+            styles.input,
+            styles.multiline,
+            { backgroundColor: colors.card, borderColor: colors.border, color: colors.text },
+          ]}
           value={review}
           onChangeText={setReview}
           placeholder="Contoh: Wanginya tahan lama, setrika rapi, bisa kilat 1 hari"
@@ -175,17 +210,31 @@ export function PlaceForm({
 
       {/* Foto Tempat */}
       <View style={styles.section}>
-        <Text style={styles.label}>Foto Tempat Laundry (Opsional)</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Foto Tempat Laundry (Opsional)</Text>
         {fotoUri ? (
-          <View style={styles.photoContainer}>
+          <View
+            style={[
+              styles.photoContainer,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <Image source={{ uri: fotoUri }} style={styles.photoPreview} />
             <View style={styles.photoActions}>
-              <TouchableOpacity style={styles.photoActionBtn} onPress={handlePickPhoto}>
+              <TouchableOpacity
+                style={[
+                  styles.photoActionBtn,
+                  { backgroundColor: colors.background, borderColor: colors.border },
+                ]}
+                onPress={handlePickPhoto}
+              >
                 <Ionicons name="camera" size={16} color={colors.accent} />
-                <Text style={styles.photoActionText}>Ganti Foto</Text>
+                <Text style={[styles.photoActionText, { color: colors.accent }]}>Ganti Foto</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.photoActionBtn, { borderColor: '#FCA5A5' }]}
+                style={[
+                  styles.photoActionBtn,
+                  { backgroundColor: colors.background, borderColor: colors.danger },
+                ]}
                 onPress={handleRemovePhoto}
               >
                 <Ionicons name="trash" size={16} color={colors.danger} />
@@ -194,18 +243,35 @@ export function PlaceForm({
             </View>
           </View>
         ) : (
-          <TouchableOpacity style={styles.photoPlaceholder} onPress={handlePickPhoto}>
-            <View style={styles.cameraIconCircle}>
+          <TouchableOpacity
+            style={[
+              styles.photoPlaceholder,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+            onPress={handlePickPhoto}
+          >
+            <View style={[styles.cameraIconCircle, { backgroundColor: colors.accentLight }]}>
               <Ionicons name="storefront-outline" size={26} color={colors.accent} />
             </View>
-            <Text style={styles.photoTitle}>Tambah Foto Tempat Laundry</Text>
-            <Text style={styles.photoSubtitle}>Foto tampak depan atau plang laundry</Text>
+            <Text style={[styles.photoTitle, { color: colors.text }]}>
+              Tambah Foto Tempat Laundry
+            </Text>
+            <Text style={[styles.photoSubtitle, { color: colors.subtext }]}>
+              Foto tampak depan atau plang laundry
+            </Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* Tombol Simpan */}
-      <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} activeOpacity={0.8}>
+      <TouchableOpacity
+        style={[
+          styles.submitButton,
+          { backgroundColor: colors.accent, shadowColor: colors.accent },
+        ]}
+        onPress={handleSubmit}
+        activeOpacity={0.8}
+      >
         <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
         <Text style={styles.submitText}>{submitLabel}</Text>
       </TouchableOpacity>
@@ -216,7 +282,6 @@ export function PlaceForm({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     padding: spacing.md,
@@ -234,46 +299,34 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.text,
     marginLeft: 2,
   },
   favoriteToggle: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FEF3C7',
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: radius.sm,
+    borderWidth: 1,
   },
   favoriteText: {
     fontSize: 11,
-    color: colors.subtext,
-    fontWeight: '600',
-  },
-  favoriteTextActive: {
-    color: '#B45309',
-    fontWeight: '700',
   },
   starRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   input: {
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 14,
     fontSize: 15,
-    color: colors.text,
     borderWidth: 1,
-    borderColor: colors.border,
   },
   multiline: {
     minHeight: 60,
@@ -287,17 +340,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   photoContainer: {
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    alignItems: 'center',
   },
   photoPreview: {
     width: '100%',
     height: 180,
     borderRadius: radius.sm,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#94A3B8',
   },
   photoActions: {
     flexDirection: 'row',
@@ -313,20 +365,15 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
   },
   photoActionText: {
     fontSize: 13,
     fontWeight: '600',
-    color: colors.accent,
   },
   photoPlaceholder: {
     height: 140,
     borderRadius: radius.md,
-    backgroundColor: colors.card,
     borderWidth: 1.5,
-    borderColor: '#D1D5DB',
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
@@ -337,18 +384,15 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#E6F4FE',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
   photoTitle: {
-    color: colors.text,
     fontSize: 14,
     fontWeight: '600',
   },
   photoSubtitle: {
-    color: colors.subtext,
     fontSize: 12,
     textAlign: 'center',
   },
@@ -357,11 +401,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 15,
     marginTop: spacing.sm,
-    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 4,

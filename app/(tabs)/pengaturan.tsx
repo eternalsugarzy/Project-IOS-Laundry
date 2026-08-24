@@ -166,7 +166,7 @@ export default function PengaturanScreen() {
 
         <View style={styles.badgeRow}>
           <View style={[styles.versionBadge, { backgroundColor: colors.accentLight }]}>
-            <Text style={[styles.versionText, { color: colors.accent }]}>v1.3.0 (Terbaru)</Text>
+            <Text style={[styles.versionText, { color: colors.accent }]}>v1.3.1 (Terbaru)</Text>
           </View>
           <View style={[styles.versionBadge, { backgroundColor: colors.successLight }]}>
             <Text style={[styles.versionText, { color: colors.success }]}>100% Offline</Text>
@@ -677,12 +677,12 @@ export default function PengaturanScreen() {
               Ketuk untuk melihat changelog
             </Text>
           </View>
-          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.3.0</Text>
+          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.3.1</Text>
         </TouchableOpacity>
       </View>
 
       <Text style={[styles.footerNote, { color: colors.subtext }]}>
-        Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.3.0
+        Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.3.1
       </Text>
     </ScrollView>
   );

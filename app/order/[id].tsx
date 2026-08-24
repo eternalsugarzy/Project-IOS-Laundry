@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, spacing } from '../../constants/theme';
+import { radius, spacing } from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 import { getOrderById, updateOrderStatus, deleteOrder, Order } from '../../db/orders';
 import { getItemsByOrder, removeItemFromOrder, OrderItem } from '../../db/items';
 import { cancelForOrder } from '../../lib/notifications';
@@ -31,6 +32,7 @@ function formatDateDisplay(iso: string): string {
 }
 
 export default function DetailOrderScreen() {
+  const { colors, isDark } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const orderId = Number(id);
   const [order, setOrder] = useState<Order | null>(null);
@@ -92,33 +94,46 @@ export default function DetailOrderScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       {/* Header Card Order */}
-      <View style={styles.card}>
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+      >
         <View style={styles.headerRow}>
           <View style={styles.placeHeaderInfo}>
-            <Text style={styles.placeLabel}>Tempat Laundry</Text>
-            <Text style={styles.placeName}>{order.nama_tempat}</Text>
+            <Text style={[styles.placeLabel, { color: colors.subtext }]}>Tempat Laundry</Text>
+            <Text style={[styles.placeName, { color: colors.text }]}>{order.nama_tempat}</Text>
           </View>
           <StatusBadge status={order.status} />
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         <View style={styles.metaGrid}>
           <View style={styles.metaItem}>
             <Ionicons name="calendar-outline" size={16} color={colors.subtext} />
             <View>
-              <Text style={styles.metaLabel}>Tanggal Masuk</Text>
-              <Text style={styles.metaValue}>{formatDateDisplay(order.tanggal_mulai)}</Text>
+              <Text style={[styles.metaLabel, { color: colors.subtext }]}>Tanggal Masuk</Text>
+              <Text style={[styles.metaValue, { color: colors.text }]}>
+                {formatDateDisplay(order.tanggal_mulai)}
+              </Text>
             </View>
           </View>
 
           <View style={styles.metaItem}>
             <Ionicons name="time-outline" size={16} color={colors.subtext} />
             <View>
-              <Text style={styles.metaLabel}>Estimasi Selesai</Text>
-              <Text style={styles.metaValue}>
+              <Text style={[styles.metaLabel, { color: colors.subtext }]}>Estimasi Selesai</Text>
+              <Text style={[styles.metaValue, { color: colors.text }]}>
                 {order.tanggal_selesai ? formatDateDisplay(order.tanggal_selesai) : 'Tidak ditentukan'}
               </Text>
             </View>
@@ -127,7 +142,7 @@ export default function DetailOrderScreen() {
           <View style={styles.metaItem}>
             <Ionicons name="cash-outline" size={16} color={colors.subtext} />
             <View>
-              <Text style={styles.metaLabel}>Total Biaya</Text>
+              <Text style={[styles.metaLabel, { color: colors.subtext }]}>Total Biaya</Text>
               <Text style={[styles.metaValue, { fontWeight: '700', color: colors.accent }]}>
                 Rp {order.harga_total.toLocaleString('id-ID')}
               </Text>
@@ -138,8 +153,8 @@ export default function DetailOrderScreen() {
             <View style={[styles.metaItem, { width: '100%' }]}>
               <Ionicons name="document-text-outline" size={16} color={colors.subtext} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.metaLabel}>Catatan</Text>
-                <Text style={styles.metaValue}>{order.catatan}</Text>
+                <Text style={[styles.metaLabel, { color: colors.subtext }]}>Catatan</Text>
+                <Text style={[styles.metaValue, { color: colors.text }]}>{order.catatan}</Text>
               </View>
             </View>
           ) : null}
@@ -147,7 +162,7 @@ export default function DetailOrderScreen() {
 
         {order.foto_struk_uri ? (
           <View style={styles.strukContainer}>
-            <Text style={styles.strukLabel}>Foto Nota / Struk:</Text>
+            <Text style={[styles.strukLabel, { color: colors.subtext }]}>Foto Nota / Struk:</Text>
             <Image source={{ uri: order.foto_struk_uri }} style={styles.struk} />
           </View>
         ) : null}
@@ -155,7 +170,7 @@ export default function DetailOrderScreen() {
         {/* Action Status Button */}
         {order.status === 'diproses' && (
           <TouchableOpacity
-            style={[styles.statusBtn, { backgroundColor: '#3B82F6' }]}
+            style={[styles.statusBtn, { backgroundColor: colors.accent }]}
             onPress={handleAdvanceStatus}
             activeOpacity={0.8}
           >
@@ -166,7 +181,7 @@ export default function DetailOrderScreen() {
 
         {order.status === 'siap_diambil' && (
           <TouchableOpacity
-            style={styles.statusBtn}
+            style={[styles.statusBtn, { backgroundColor: colors.accent }]}
             onPress={handleAdvanceStatus}
             activeOpacity={0.8}
           >
@@ -176,23 +191,45 @@ export default function DetailOrderScreen() {
         )}
 
         {order.status === 'sudah_diambil' && (
-          <View style={styles.completedBadgeBox}>
-            <Ionicons name="checkmark-done-circle" size={20} color="#16A34A" />
-            <Text style={styles.completedBadgeText}>Order Selesai & Telah Diambil</Text>
+          <View
+            style={[
+              styles.completedBadgeBox,
+              { backgroundColor: colors.successLight },
+            ]}
+          >
+            <Ionicons name="checkmark-done-circle" size={20} color={colors.success} />
+            <Text style={[styles.completedBadgeText, { color: colors.success }]}>
+              Order Selesai & Telah Diambil
+            </Text>
           </View>
         )}
 
         <View style={styles.actionsRow}>
           <TouchableOpacity
-            style={styles.editBtn}
+            style={[
+              styles.editBtn,
+              {
+                backgroundColor: colors.background,
+                borderColor: colors.border,
+              },
+            ]}
             onPress={() => router.push(`/order/${order.id}/edit`)}
           >
             <Ionicons name="pencil-outline" size={16} color={colors.text} />
-            <Text style={styles.editBtnText}>Edit Order</Text>
+            <Text style={[styles.editBtnText, { color: colors.text }]}>Edit Order</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteOrder}>
+          <TouchableOpacity
+            style={[
+              styles.deleteBtn,
+              {
+                backgroundColor: colors.background,
+                borderColor: colors.danger,
+              },
+            ]}
+            onPress={handleDeleteOrder}
+          >
             <Ionicons name="trash-outline" size={16} color={colors.danger} />
-            <Text style={styles.deleteBtnText}>Hapus Order</Text>
+            <Text style={[styles.deleteBtnText, { color: colors.danger }]}>Hapus Order</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -202,25 +239,37 @@ export default function DetailOrderScreen() {
         <View style={styles.itemsHeader}>
           <View style={styles.itemsHeaderTitle}>
             <Ionicons name="shirt-outline" size={20} color={colors.text} />
-            <Text style={styles.sectionTitle}>Daftar Baju Dicuci ({items.length})</Text>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Daftar Baju Dicuci ({items.length})
+            </Text>
           </View>
           {order.status !== 'sudah_diambil' && (
             <TouchableOpacity
-              style={styles.addClothesSmallBtn}
+              style={[styles.addClothesSmallBtn, { backgroundColor: colors.accentLight }]}
               onPress={() => router.push(`/order/${order.id}/item/pilih`)}
             >
               <Ionicons name="add" size={16} color={colors.accent} />
-              <Text style={styles.addClothesSmallText}>Tambah</Text>
+              <Text style={[styles.addClothesSmallText, { color: colors.accent }]}>Tambah</Text>
             </TouchableOpacity>
           )}
         </View>
 
         {items.length === 0 ? (
-          <View style={styles.emptyItemsBox}>
+          <View
+            style={[
+              styles.emptyItemsBox,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
+            ]}
+          >
             <Ionicons name="shirt-outline" size={32} color={colors.subtext} />
-            <Text style={styles.emptyItemsTitle}>Belum ada baju dalam order ini</Text>
+            <Text style={[styles.emptyItemsTitle, { color: colors.subtext }]}>
+              Belum ada baju dalam order ini
+            </Text>
             <TouchableOpacity
-              style={styles.addFirstClothesBtn}
+              style={[styles.addFirstClothesBtn, { backgroundColor: colors.accent }]}
               onPress={() => router.push(`/order/${order.id}/item/pilih`)}
             >
               <Text style={styles.addFirstClothesText}>Pilih Baju dari Lemari</Text>
@@ -230,7 +279,13 @@ export default function DetailOrderScreen() {
           items.map((item) => (
             <TouchableOpacity
               key={item.id}
-              style={styles.itemRow}
+              style={[
+                styles.itemRow,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                },
+              ]}
               activeOpacity={0.7}
               onPress={() => router.push(`/order/${order.id}/item/${item.id}`)}
               onLongPress={() => handleRemoveItem(item)}
@@ -238,26 +293,41 @@ export default function DetailOrderScreen() {
               {item.foto_uri ? (
                 <Image source={{ uri: item.foto_uri }} style={styles.itemThumb} />
               ) : (
-                <View style={[styles.itemThumb, styles.itemThumbPlaceholder]}>
+                <View
+                  style={[
+                    styles.itemThumb,
+                    styles.itemThumbPlaceholder,
+                    { backgroundColor: isDark ? '#334155' : '#F3F4F6' },
+                  ]}
+                >
                   <Ionicons name="shirt-outline" size={18} color={colors.subtext} />
                 </View>
               )}
               <View style={styles.itemInfo}>
-                <Text style={styles.itemNama}>{item.nama_baju}</Text>
-                <Text style={styles.itemKategori}>{item.nama_kategori}</Text>
+                <Text style={[styles.itemNama, { color: colors.text }]}>{item.nama_baju}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Text style={[styles.itemKategori, { color: colors.subtext }]}>
+                    {item.nama_kategori}
+                  </Text>
+                  {item.merk ? (
+                    <Text style={{ fontSize: 11, color: '#0284C7', fontWeight: '600' }}>
+                      • {item.merk}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
 
               {item.status_pengambilan === 'ada' && (
-                <View style={styles.adaBadge}>
-                  <Ionicons name="checkmark" size={12} color="#16A34A" />
-                  <Text style={styles.adaBadgeText}>Diterima</Text>
+                <View style={[styles.adaBadge, { backgroundColor: colors.successLight }]}>
+                  <Ionicons name="checkmark" size={12} color={colors.success} />
+                  <Text style={[styles.adaBadgeText, { color: colors.success }]}>Diterima</Text>
                 </View>
               )}
 
               {item.status_pengambilan === 'hilang' && (
-                <View style={styles.lostBadge}>
+                <View style={[styles.lostBadge, { backgroundColor: colors.dangerLight }]}>
                   <Ionicons name="alert-circle" size={12} color={colors.danger} />
-                  <Text style={styles.lostBadgeText}>Hilang</Text>
+                  <Text style={[styles.lostBadgeText, { color: colors.danger }]}>Hilang</Text>
                 </View>
               )}
 
@@ -282,15 +352,13 @@ export default function DetailOrderScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl * 2 },
+  container: { flex: 1 },
+  content: { padding: spacing.md, gap: spacing.md, paddingBottom: 110 },
   card: {
-    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.md,
     gap: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
     shadowColor: '#000',
     shadowOpacity: 0.03,
     shadowRadius: 6,
@@ -298,26 +366,25 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   placeHeaderInfo: { flex: 1, marginRight: spacing.sm },
-  placeLabel: { fontSize: 11, color: colors.subtext, textTransform: 'uppercase', fontWeight: '600' },
-  placeName: { fontSize: 18, fontWeight: '700', color: colors.text, marginTop: 2 },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
+  placeLabel: { fontSize: 11, textTransform: 'uppercase', fontWeight: '600' },
+  placeName: { fontSize: 18, fontWeight: '700', marginTop: 2 },
+  divider: { height: 1, marginVertical: 4 },
   metaGrid: { gap: 10 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  metaLabel: { fontSize: 11, color: colors.subtext },
-  metaValue: { fontSize: 13, color: colors.text, fontWeight: '600', marginTop: 1 },
+  metaLabel: { fontSize: 11 },
+  metaValue: { fontSize: 13, fontWeight: '600', marginTop: 1 },
   strukContainer: { marginTop: spacing.xs },
-  strukLabel: { fontSize: 12, fontWeight: '600', color: colors.subtext, marginBottom: 4 },
-  struk: { width: '100%', height: 160, borderRadius: radius.md, backgroundColor: '#F3F4F6' },
+  strukLabel: { fontSize: 12, fontWeight: '600', marginBottom: 4 },
+  struk: { width: '100%', height: 160, borderRadius: radius.md, backgroundColor: '#94A3B8' },
   statusBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 14,
     marginTop: spacing.sm,
-    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
     elevation: 3,
@@ -328,12 +395,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#DCFCE7',
     paddingVertical: 10,
     borderRadius: radius.md,
     marginTop: spacing.xs,
   },
-  completedBadgeText: { color: '#16A34A', fontWeight: '700', fontSize: 13 },
+  completedBadgeText: { fontWeight: '700', fontSize: 13 },
   actionsRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   editBtn: {
     flex: 1,
@@ -341,30 +407,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: colors.background,
     borderRadius: radius.sm,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: colors.border,
   },
-  editBtnText: { color: colors.text, fontWeight: '600', fontSize: 13 },
+  editBtnText: { fontWeight: '600', fontSize: 13 },
   deleteBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: colors.background,
     borderRadius: radius.sm,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: '#FCA5A5',
   },
-  deleteBtnText: { color: colors.danger, fontWeight: '600', fontSize: 13 },
+  deleteBtnText: { fontWeight: '600', fontSize: 13 },
   itemsSection: { gap: spacing.sm },
   itemsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   itemsHeaderTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  sectionTitle: { fontSize: 16, fontWeight: '700' },
   addClothesSmallBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -372,22 +434,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.sm,
-    backgroundColor: '#E6F4FE',
   },
-  addClothesSmallText: { fontSize: 12, fontWeight: '600', color: colors.accent },
+  addClothesSmallText: { fontSize: 12, fontWeight: '600' },
   emptyItemsBox: {
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
     borderWidth: 1,
-    borderColor: colors.border,
   },
-  emptyItemsTitle: { fontSize: 14, color: colors.subtext, fontWeight: '500' },
+  emptyItemsTitle: { fontSize: 14, fontWeight: '500' },
   addFirstClothesBtn: {
-    backgroundColor: colors.accent,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     borderRadius: radius.sm,
@@ -398,35 +456,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
   },
-  itemThumb: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: '#F3F4F6' },
+  itemThumb: { width: 44, height: 44, borderRadius: radius.sm, backgroundColor: '#94A3B8' },
   itemThumbPlaceholder: { alignItems: 'center', justifyContent: 'center' },
   itemInfo: { flex: 1 },
-  itemNama: { fontSize: 14, fontWeight: '600', color: colors.text },
-  itemKategori: { fontSize: 12, color: colors.subtext, marginTop: 2 },
+  itemNama: { fontSize: 14, fontWeight: '600' },
+  itemKategori: { fontSize: 12 },
   adaBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    backgroundColor: '#DCFCE7',
     borderRadius: radius.sm,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  adaBadgeText: { color: '#16A34A', fontSize: 11, fontWeight: '700' },
+  adaBadgeText: { fontSize: 11, fontWeight: '700' },
   lostBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    backgroundColor: '#FEE2E2',
     borderRadius: radius.sm,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  lostBadgeText: { color: colors.danger, fontSize: 11, fontWeight: '700' },
+  lostBadgeText: { fontSize: 11, fontWeight: '700' },
 });

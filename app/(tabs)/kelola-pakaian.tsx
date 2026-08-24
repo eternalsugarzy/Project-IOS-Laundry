@@ -9,17 +9,18 @@ import {
   Image,
   Alert,
   StyleSheet,
-  ScrollView,
 } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, radius } from '../../constants/theme';
+import { spacing, radius } from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 import { getAllWardrobe, deleteWardrobeItem, getAllBrands, WardrobeItem } from '../../db/wardrobe';
 import { getAllCategories, Category } from '../../db/categories';
 import { deletePhoto } from '../../lib/photos';
 import { EmptyState } from '../../components/EmptyState';
 
 export default function KelolaPakaianScreen() {
+  const { colors, isDark } = useTheme();
   const [items, setItems] = useState<WardrobeItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
@@ -70,12 +71,20 @@ export default function KelolaPakaianScreen() {
   const isFiltering = selectedCategory !== null || selectedBrand !== null || search.trim() !== '';
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Search Box */}
-      <View style={styles.searchBox}>
+      <View
+        style={[
+          styles.searchBox,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+      >
         <Ionicons name="search-outline" size={18} color={colors.subtext} />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: colors.text }]}
           placeholder="Cari nama pakaian atau merk (e.g. Uniqlo)..."
           placeholderTextColor={colors.subtext}
           value={search}
@@ -91,10 +100,10 @@ export default function KelolaPakaianScreen() {
       {/* Filter Section: Kategori */}
       <View style={styles.filterSection}>
         <View style={styles.filterHeader}>
-          <Text style={styles.filterLabel}>KATEGORI</Text>
+          <Text style={[styles.filterLabel, { color: colors.subtext }]}>KATEGORI</Text>
           {selectedCategory !== null && (
             <TouchableOpacity onPress={() => setSelectedCategory(null)}>
-              <Text style={styles.resetFilterText}>Reset</Text>
+              <Text style={[styles.resetFilterText, { color: colors.accent }]}>Reset</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -111,10 +120,24 @@ export default function KelolaPakaianScreen() {
             return (
               <TouchableOpacity
                 onPress={() => setSelectedCategory(isAll ? null : item.id)}
-                style={[styles.chip, isSelected && styles.chipActive]}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: isSelected ? colors.accent : colors.card,
+                    borderColor: isSelected ? colors.accent : colors.border,
+                  },
+                ]}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
+                <Text
+                  style={[
+                    styles.chipText,
+                    {
+                      color: isSelected ? '#FFFFFF' : colors.subtext,
+                      fontWeight: isSelected ? '700' : '500',
+                    },
+                  ]}
+                >
                   {item.nama_kategori}
                 </Text>
               </TouchableOpacity>
@@ -123,14 +146,14 @@ export default function KelolaPakaianScreen() {
         />
       </View>
 
-      {/* Filter Section: Merk / Brand (Muncul jika ada data merk) */}
+      {/* Filter Section: Merk / Brand */}
       {brands.length > 0 && (
         <View style={styles.filterSection}>
           <View style={styles.filterHeader}>
-            <Text style={styles.filterLabel}>MERK / BRAND</Text>
+            <Text style={[styles.filterLabel, { color: colors.subtext }]}>MERK / BRAND</Text>
             {selectedBrand !== null && (
               <TouchableOpacity onPress={() => setSelectedBrand(null)}>
-                <Text style={styles.resetFilterText}>Reset</Text>
+                <Text style={[styles.resetFilterText, { color: colors.accent }]}>Reset</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -147,7 +170,13 @@ export default function KelolaPakaianScreen() {
               return (
                 <TouchableOpacity
                   onPress={() => setSelectedBrand(isAll ? null : item)}
-                  style={[styles.brandChip, isSelected && styles.brandChipActive]}
+                  style={[
+                    styles.brandChip,
+                    {
+                      backgroundColor: isSelected ? '#0284C7' : colors.card,
+                      borderColor: isSelected ? '#0284C7' : colors.border,
+                    },
+                  ]}
                   activeOpacity={0.7}
                 >
                   <Ionicons
@@ -156,7 +185,15 @@ export default function KelolaPakaianScreen() {
                     color={isSelected ? '#FFFFFF' : colors.subtext}
                     style={{ marginRight: 4 }}
                   />
-                  <Text style={[styles.brandChipText, isSelected && styles.brandChipTextActive]}>
+                  <Text
+                    style={[
+                      styles.brandChipText,
+                      {
+                        color: isSelected ? '#FFFFFF' : colors.subtext,
+                        fontWeight: isSelected ? '700' : '500',
+                      },
+                    ]}
+                  >
                     {item}
                   </Text>
                 </TouchableOpacity>
@@ -168,8 +205,9 @@ export default function KelolaPakaianScreen() {
 
       {/* Counter Info Bar */}
       <View style={styles.countRow}>
-        <Text style={styles.countText}>
-          Menampilkan <Text style={{ fontWeight: '700', color: colors.text }}>{filteredItems.length}</Text> dari{' '}
+        <Text style={[styles.countText, { color: colors.subtext }]}>
+          Menampilkan{' '}
+          <Text style={{ fontWeight: '700', color: colors.text }}>{filteredItems.length}</Text> dari{' '}
           {items.length} pakaian
         </Text>
         {isFiltering && (
@@ -180,7 +218,7 @@ export default function KelolaPakaianScreen() {
               setSearch('');
             }}
           >
-            <Text style={styles.clearAllText}>Hapus Semua Filter</Text>
+            <Text style={[styles.clearAllText, { color: colors.danger }]}>Hapus Semua Filter</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -204,7 +242,13 @@ export default function KelolaPakaianScreen() {
         }
         renderItem={({ item }) => (
           <TouchableOpacity
-            style={styles.card}
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
+            ]}
             activeOpacity={0.7}
             onPress={() => router.push(`/baju/${item.id}`)}
           >
@@ -212,26 +256,39 @@ export default function KelolaPakaianScreen() {
             {item.foto_uri ? (
               <Image source={{ uri: item.foto_uri }} style={styles.thumb} />
             ) : (
-              <View style={[styles.thumb, styles.thumbPlaceholder]}>
+              <View
+                style={[
+                  styles.thumb,
+                  styles.thumbPlaceholder,
+                  { backgroundColor: isDark ? '#334155' : '#F3F4F6' },
+                ]}
+              >
                 <Ionicons name="shirt-outline" size={24} color={colors.subtext} />
               </View>
             )}
 
             {/* Info Baju */}
             <View style={styles.info}>
-              <Text style={styles.nama} numberOfLines={2}>
+              <Text style={[styles.nama, { color: colors.text }]} numberOfLines={2}>
                 {item.nama_baju}
               </Text>
 
               <View style={styles.tagsRow}>
                 {/* Badge Kategori */}
-                <View style={styles.kategoriBadge}>
-                  <Text style={styles.kategoriBadgeText}>{item.nama_kategori}</Text>
+                <View style={[styles.kategoriBadge, { backgroundColor: colors.accentLight }]}>
+                  <Text style={[styles.kategoriBadgeText, { color: colors.accent }]}>
+                    {item.nama_kategori}
+                  </Text>
                 </View>
 
-                {/* Badge Merk jika ada */}
+                {/* Badge Merk */}
                 {item.merk ? (
-                  <View style={styles.brandBadge}>
+                  <View
+                    style={[
+                      styles.brandBadge,
+                      { backgroundColor: isDark ? 'rgba(2, 132, 199, 0.25)' : '#E0F2FE' },
+                    ]}
+                  >
                     <Ionicons name="pricetag-outline" size={10} color="#0284C7" />
                     <Text style={styles.brandBadgeText}>{item.merk}</Text>
                   </View>
@@ -261,7 +318,13 @@ export default function KelolaPakaianScreen() {
 
       {/* Floating Add Button */}
       <TouchableOpacity
-        style={styles.addButton}
+        style={[
+          styles.addButton,
+          {
+            backgroundColor: colors.accent,
+            shadowColor: colors.accent,
+          },
+        ]}
         onPress={() => router.push('/baju/new')}
         activeOpacity={0.85}
       >
@@ -275,20 +338,17 @@ export default function KelolaPakaianScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
     paddingHorizontal: spacing.md,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     marginTop: spacing.md,
     marginBottom: spacing.xs,
     borderWidth: 1,
-    borderColor: colors.border,
     shadowColor: '#000',
     shadowOpacity: 0.02,
     shadowRadius: 4,
@@ -297,7 +357,6 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     paddingVertical: 11,
-    color: colors.text,
     fontSize: 14,
   },
   filterSection: {
@@ -313,12 +372,10 @@ const styles = StyleSheet.create({
   filterLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.subtext,
     letterSpacing: 0.5,
   },
   resetFilterText: {
     fontSize: 11,
-    color: colors.accent,
     fontWeight: '600',
   },
   chipRow: {
@@ -329,26 +386,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.lg,
-    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 2,
   },
   chipText: {
     fontSize: 12,
-    color: colors.subtext,
-    fontWeight: '500',
-  },
-  chipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   brandChip: {
     flexDirection: 'row',
@@ -356,26 +397,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.lg,
-    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: colors.border,
-  },
-  brandChipActive: {
-    backgroundColor: '#0284C7',
-    borderColor: '#0284C7',
-    shadowColor: '#0284C7',
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 2,
   },
   brandChipText: {
     fontSize: 11,
-    color: colors.subtext,
-    fontWeight: '500',
-  },
-  brandChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   countRow: {
     flexDirection: 'row',
@@ -387,27 +412,23 @@ const styles = StyleSheet.create({
   },
   countText: {
     fontSize: 12,
-    color: colors.subtext,
   },
   clearAllText: {
     fontSize: 12,
-    color: colors.danger,
     fontWeight: '600',
   },
   list: {
     gap: spacing.sm,
     paddingTop: 4,
-    paddingBottom: 90,
+    paddingBottom: 110,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.card,
     borderRadius: radius.md,
     padding: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
     shadowColor: '#000',
     shadowOpacity: 0.03,
     shadowRadius: 5,
@@ -418,12 +439,10 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: radius.sm,
-    backgroundColor: '#F3F4F6',
   },
   thumbPlaceholder: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F3F4F6',
   },
   info: {
     flex: 1,
@@ -432,7 +451,6 @@ const styles = StyleSheet.create({
   nama: {
     fontSize: 15,
     fontWeight: '700',
-    color: colors.text,
     lineHeight: 20,
   },
   tagsRow: {
@@ -442,13 +460,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   kategoriBadge: {
-    backgroundColor: '#E6F4FE',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: radius.sm,
   },
   kategoriBadgeText: {
-    color: colors.accent,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -456,7 +472,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#E0F2FE',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: radius.sm,
@@ -476,20 +491,18 @@ const styles = StyleSheet.create({
   },
   addButton: {
     position: 'absolute',
-    bottom: spacing.lg,
+    bottom: 95,
     left: spacing.md,
     right: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 14,
-    shadowColor: colors.accent,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
     elevation: 5,
   },
   addButtonText: {
