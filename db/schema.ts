@@ -1,7 +1,19 @@
 import { db } from './client';
 
-const CURRENT_VERSION = 3;
+const CURRENT_VERSION = 4;
 const SEED_CATEGORIES = ['Baju', 'Celana', 'Jaket', 'Lainnya'];
+const SEED_BRANDS = [
+  'Uniqlo',
+  'Zara',
+  'H&M',
+  'Erigo',
+  'Nike',
+  'Adidas',
+  'Pull&Bear',
+  'Cotton On',
+  'Giordano',
+  'Lainnya',
+];
 
 export function initDatabase(): void {
   db.execSync('PRAGMA foreign_keys = ON;');
@@ -98,6 +110,42 @@ export function initDatabase(): void {
     } catch {}
     try {
       db.execSync(`ALTER TABLE laundry_places ADD COLUMN review TEXT;`);
+    } catch {}
+  }
+
+  // Migrasi Versi 4: Tabel laundry_brands mandiri untuk CRUD Master Data Merk
+  if (version < 4) {
+    try {
+      db.execSync(`
+        CREATE TABLE IF NOT EXISTS laundry_brands (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nama_merk TEXT NOT NULL UNIQUE
+        );
+      `);
+
+      // Seed brand default jika tabel masih kosong
+      const existingBrands = db.getFirstSync<{ count: number }>(
+        'SELECT COUNT(*) as count FROM laundry_brands'
+      );
+      if (!existingBrands || existingBrands.count === 0) {
+        for (const brand of SEED_BRANDS) {
+          try {
+            db.runSync('INSERT OR IGNORE INTO laundry_brands (nama_merk) VALUES (?)', [brand]);
+          } catch {}
+        }
+      }
+
+      // Migrasikan merk yang sudah pernah diinput sebelumnya dari lemari baju
+      const rows = db.getAllSync<{ merk: string }>(
+        `SELECT DISTINCT merk FROM laundry_wardrobe WHERE merk IS NOT NULL AND TRIM(merk) != ''`
+      );
+      for (const r of rows) {
+        if (r.merk?.trim()) {
+          try {
+            db.runSync('INSERT OR IGNORE INTO laundry_brands (nama_merk) VALUES (?)', [r.merk.trim()]);
+          } catch {}
+        }
+      }
     } catch {}
   }
 

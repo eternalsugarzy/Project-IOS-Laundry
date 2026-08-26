@@ -24,6 +24,14 @@ import {
   Category,
 } from '../../db/categories';
 import {
+  getAllBrands,
+  createBrand,
+  updateBrand,
+  deleteBrand,
+  getBrandUsageCount,
+  Brand,
+} from '../../db/brands';
+import {
   getAllPlaces,
   deletePlace,
   toggleFavoritePlace,
@@ -35,7 +43,7 @@ import { db } from '../../db/client';
 import { PlaceForm } from '../../components/PlaceForm';
 import { EmptyState } from '../../components/EmptyState';
 
-type MasterTab = 'kategori' | 'lokasi';
+type MasterTab = 'kategori' | 'merk' | 'lokasi';
 
 export default function MasterDataScreen() {
   const { colors, isDark } = useTheme();
@@ -48,9 +56,18 @@ export default function MasterDataScreen() {
   // State Kategori
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryCounts, setCategoryCounts] = useState<Record<number, number>>({});
+  const [catSearch, setCatSearch] = useState('');
   const [catModalVisible, setCatModalVisible] = useState(false);
   const [catEditing, setCatEditing] = useState<Category | null>(null);
   const [catInputName, setCatInputName] = useState('');
+
+  // State Merk
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [brandCounts, setBrandCounts] = useState<Record<string, number>>({});
+  const [brandSearch, setBrandSearch] = useState('');
+  const [brandModalVisible, setBrandModalVisible] = useState(false);
+  const [brandEditing, setBrandEditing] = useState<Brand | null>(null);
+  const [brandInputName, setBrandInputName] = useState('');
 
   // State Lokasi Laundry
   const [places, setPlaces] = useState<Place[]>([]);
@@ -58,19 +75,30 @@ export default function MasterDataScreen() {
   const [showAddPlaceModal, setShowAddPlaceModal] = useState(false);
 
   const loadData = useCallback(() => {
+    // 1. Categories
     const cats = getAllCategories();
     setCategories(cats);
-    setPlaces(getAllPlaces());
-
-    const counts: Record<number, number> = {};
+    const cCounts: Record<number, number> = {};
     for (const c of cats) {
       const row = db.getFirstSync<{ cnt: number }>(
         'SELECT COUNT(*) as cnt FROM laundry_wardrobe WHERE category_id = ?',
         [c.id]
       );
-      counts[c.id] = row?.cnt ?? 0;
+      cCounts[c.id] = row?.cnt ?? 0;
     }
-    setCategoryCounts(counts);
+    setCategoryCounts(cCounts);
+
+    // 2. Brands
+    const brs = getAllBrands();
+    setBrands(brs);
+    const bCounts: Record<string, number> = {};
+    for (const b of brs) {
+      bCounts[b.nama_merk] = getBrandUsageCount(b.nama_merk);
+    }
+    setBrandCounts(bCounts);
+
+    // 3. Places
+    setPlaces(getAllPlaces());
   }, []);
 
   useFocusEffect(
@@ -132,6 +160,65 @@ export default function MasterDataScreen() {
     ]);
   }
 
+  // Handlers Merk
+  function openAddBrand() {
+    setBrandEditing(null);
+    setBrandInputName('');
+    setBrandModalVisible(true);
+  }
+
+  function openEditBrand(brand: Brand) {
+    setBrandEditing(brand);
+    setBrandInputName(brand.nama_merk);
+    setBrandModalVisible(true);
+  }
+
+  function handleSaveBrand() {
+    const trimmed = brandInputName.trim();
+    if (!trimmed) {
+      Alert.alert('Perhatian', 'Nama merk tidak boleh kosong.');
+      return;
+    }
+
+    try {
+      if (brandEditing) {
+        updateBrand(brandEditing.id, trimmed);
+      } else {
+        createBrand(trimmed);
+      }
+      setBrandModalVisible(false);
+      setBrandInputName('');
+      setBrandEditing(null);
+      loadData();
+    } catch (err) {
+      Alert.alert('Error', (err as Error).message);
+    }
+  }
+
+  function handleDeleteBrand(brand: Brand) {
+    const count = brandCounts[brand.nama_merk] ?? 0;
+    const warning =
+      count > 0
+        ? `Terdapat ${count} pakaian yang menggunakan merk "${brand.nama_merk}". Jika dihapus, label merk pada pakaian akan tetap tersimpan tetapi tidak muncul di master data.`
+        : `Yakin ingin menghapus merk "${brand.nama_merk}"?`;
+
+    Alert.alert('Hapus Merk', warning, [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Hapus',
+        style: 'destructive',
+        onPress: () => {
+          try {
+            deleteBrand(brand.id);
+            loadData();
+          } catch (err) {
+            Alert.alert('Gagal Menghapus', (err as Error).message);
+          }
+        },
+      },
+    ]);
+  }
+
   // Handlers Lokasi Laundry
   function handleToggleFavorite(place: Place) {
     toggleFavoritePlace(place.id);
@@ -159,15 +246,25 @@ export default function MasterDataScreen() {
     ]);
   }
 
+  // Filter Search
+  const filteredCategories = categories.filter((c) =>
+    c.nama_kategori.toLowerCase().includes(catSearch.toLowerCase().trim())
+  );
+
+  const filteredBrands = brands.filter((b) =>
+    b.nama_merk.toLowerCase().includes(brandSearch.toLowerCase().trim())
+  );
+
   const filteredPlaces = places.filter(
     (p) =>
-      p.nama_tempat.toLowerCase().includes(placeSearch.toLowerCase()) ||
-      (p.alamat && p.alamat.toLowerCase().includes(placeSearch.toLowerCase()))
+      p.nama_tempat.toLowerCase().includes(placeSearch.toLowerCase().trim()) ||
+      (p.alamat && p.alamat.toLowerCase().includes(placeSearch.toLowerCase().trim())) ||
+      (p.review && p.review.toLowerCase().includes(placeSearch.toLowerCase().trim()))
   );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Segmented Control / Tab Switcher */}
+      {/* 3-Way Segmented Control Switcher */}
       <View
         style={[
           styles.segmentContainer,
@@ -188,8 +285,8 @@ export default function MasterDataScreen() {
           activeOpacity={0.8}
         >
           <Ionicons
-            name="pricetags-outline"
-            size={18}
+            name="shirt-outline"
+            size={16}
             color={activeTab === 'kategori' ? '#FFFFFF' : colors.subtext}
           />
           <Text
@@ -197,11 +294,40 @@ export default function MasterDataScreen() {
               styles.segmentText,
               {
                 color: activeTab === 'kategori' ? '#FFFFFF' : colors.subtext,
-                fontWeight: activeTab === 'kategori' ? '700' : '500',
+                fontWeight: activeTab === 'kategori' ? '700' : '600',
               },
             ]}
           >
             Kategori ({categories.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.segmentBtn,
+            activeTab === 'merk' && {
+              backgroundColor: colors.accent,
+              shadowColor: colors.accent,
+            },
+          ]}
+          onPress={() => setActiveTab('merk')}
+          activeOpacity={0.8}
+        >
+          <Ionicons
+            name="pricetags-outline"
+            size={16}
+            color={activeTab === 'merk' ? '#FFFFFF' : colors.subtext}
+          />
+          <Text
+            style={[
+              styles.segmentText,
+              {
+                color: activeTab === 'merk' ? '#FFFFFF' : colors.subtext,
+                fontWeight: activeTab === 'merk' ? '700' : '600',
+              },
+            ]}
+          >
+            Merk ({brands.length})
           </Text>
         </TouchableOpacity>
 
@@ -218,7 +344,7 @@ export default function MasterDataScreen() {
         >
           <Ionicons
             name="storefront-outline"
-            size={18}
+            size={16}
             color={activeTab === 'lokasi' ? '#FFFFFF' : colors.subtext}
           />
           <Text
@@ -226,28 +352,68 @@ export default function MasterDataScreen() {
               styles.segmentText,
               {
                 color: activeTab === 'lokasi' ? '#FFFFFF' : colors.subtext,
-                fontWeight: activeTab === 'lokasi' ? '700' : '500',
+                fontWeight: activeTab === 'lokasi' ? '700' : '600',
               },
             ]}
           >
-            Tempat Laundry ({places.length})
+            Tempat ({places.length})
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Konten Tab 1: Kategori */}
+      {/* ========================================================================= */}
+      {/* SUB-TAB 1: KATEGORI */}
+      {/* ========================================================================= */}
       {activeTab === 'kategori' && (
         <View style={styles.tabContent}>
+          {/* Header Action Bar: Tambah Kategori (Di Atas, Rapi & Tidak Menutupi List) */}
+          <View style={styles.topActionBar}>
+            <TouchableOpacity
+              style={[
+                styles.topAddButton,
+                { backgroundColor: colors.accent, shadowColor: colors.accent },
+              ]}
+              onPress={openAddCategory}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+              <Text style={styles.topAddButtonText}>Tambah Kategori Baru</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Search Box Kategori */}
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="search-outline" size={18} color={colors.subtext} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholder="Cari kategori pakaian..."
+              placeholderTextColor={colors.subtext}
+              value={catSearch}
+              onChangeText={setCatSearch}
+            />
+            {catSearch.length > 0 && (
+              <TouchableOpacity onPress={() => setCatSearch('')}>
+                <Ionicons name="close-circle" size={18} color={colors.subtext} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Daftar Kategori */}
           <FlatList
-            data={categories}
+            data={filteredCategories}
             keyExtractor={(item) => String(item.id)}
             contentContainerStyle={styles.listContainer}
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <EmptyState
-                icon="pricetag-outline"
-                title="Belum ada kategori"
-                subtitle="Tambahkan kategori pakaian seperti Kaos, Kemeja, Celana, dll."
+                icon="shirt-outline"
+                title="Kategori tidak ditemukan"
+                subtitle="Tambahkan kategori pakaian baru untuk melengkapi koleksi."
               />
             }
             renderItem={({ item }) => (
@@ -260,7 +426,7 @@ export default function MasterDataScreen() {
                   },
                 ]}
               >
-                <View style={[styles.categoryIconBadge, { backgroundColor: colors.accentLight }]}>
+                <View style={[styles.iconBadge, { backgroundColor: colors.accentLight }]}>
                   <Ionicons name="shirt-outline" size={20} color={colors.accent} />
                 </View>
                 <View style={styles.cardInfo}>
@@ -268,75 +434,175 @@ export default function MasterDataScreen() {
                     {item.nama_kategori}
                   </Text>
                   <Text style={[styles.cardSubtitle, { color: colors.subtext }]}>
-                    {categoryCounts[item.id] ?? 0} pakaian terdaftar
+                    {categoryCounts[item.id] ?? 0} pakaian menggunakan kategori ini
                   </Text>
                 </View>
                 <View style={styles.cardActions}>
                   <TouchableOpacity
-                    style={styles.actionIconButton}
+                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
                     onPress={() => openEditCategory(item)}
                   >
-                    <Ionicons name="pencil-outline" size={18} color={colors.subtext} />
+                    <Ionicons name="pencil-outline" size={16} color={colors.text} />
                   </TouchableOpacity>
                   {item.nama_kategori !== 'Lainnya' && (
                     <TouchableOpacity
-                      style={styles.actionIconButton}
+                      style={[styles.actionBtn, { backgroundColor: colors.background }]}
                       onPress={() => handleDeleteCategory(item)}
                     >
-                      <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                      <Ionicons name="trash-outline" size={16} color={colors.danger} />
                     </TouchableOpacity>
                   )}
                 </View>
               </View>
             )}
           />
-
-          <TouchableOpacity
-            style={[
-              styles.floatingAddButton,
-              {
-                backgroundColor: colors.accent,
-                shadowColor: colors.accent,
-              },
-            ]}
-            onPress={openAddCategory}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="add" size={22} color="#FFFFFF" />
-            <Text style={styles.floatingAddText}>Tambah Kategori</Text>
-          </TouchableOpacity>
         </View>
       )}
 
-      {/* Konten Tab 2: Lokasi Laundry */}
+      {/* ========================================================================= */}
+      {/* SUB-TAB 2: MERK / BRAND (FITUR BARU MASTER DATA) */}
+      {/* ========================================================================= */}
+      {activeTab === 'merk' && (
+        <View style={styles.tabContent}>
+          {/* Header Action Bar: Tambah Merk */}
+          <View style={styles.topActionBar}>
+            <TouchableOpacity
+              style={[
+                styles.topAddButton,
+                { backgroundColor: '#0284C7', shadowColor: '#0284C7' },
+              ]}
+              onPress={openAddBrand}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+              <Text style={styles.topAddButtonText}>Tambah Merk Baru</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Search Box Merk */}
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="search-outline" size={18} color={colors.subtext} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholder="Cari merk pakaian (Uniqlo, Zara, Nike)..."
+              placeholderTextColor={colors.subtext}
+              value={brandSearch}
+              onChangeText={setBrandSearch}
+            />
+            {brandSearch.length > 0 && (
+              <TouchableOpacity onPress={() => setBrandSearch('')}>
+                <Ionicons name="close-circle" size={18} color={colors.subtext} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Daftar Merk */}
+          <FlatList
+            data={filteredBrands}
+            keyExtractor={(item) => String(item.id)}
+            contentContainerStyle={styles.listContainer}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <EmptyState
+                icon="pricetags-outline"
+                title="Merk tidak ditemukan"
+                subtitle="Tambahkan merk pakaian baru untuk dipilih pada input baju."
+              />
+            }
+            renderItem={({ item }) => (
+              <View
+                style={[
+                  styles.card,
+                  {
+                    backgroundColor: colors.card,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.iconBadge,
+                    { backgroundColor: isDark ? 'rgba(2, 132, 199, 0.25)' : '#E0F2FE' },
+                  ]}
+                >
+                  <Ionicons name="pricetag" size={18} color="#0284C7" />
+                </View>
+                <View style={styles.cardInfo}>
+                  <Text style={[styles.cardTitle, { color: colors.text }]}>
+                    {item.nama_merk}
+                  </Text>
+                  <Text style={[styles.cardSubtitle, { color: colors.subtext }]}>
+                    {brandCounts[item.nama_merk] ?? 0} pakaian di lemari
+                  </Text>
+                </View>
+                <View style={styles.cardActions}>
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
+                    onPress={() => openEditBrand(item)}
+                  >
+                    <Ionicons name="pencil-outline" size={16} color={colors.text} />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
+                    onPress={() => handleDeleteBrand(item)}
+                  >
+                    <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          />
+        </View>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SUB-TAB 3: TEMPAT LAUNDRY */}
+      {/* ========================================================================= */}
       {activeTab === 'lokasi' && (
         <View style={styles.tabContent}>
-          {places.length > 0 && (
-            <View
+          {/* Header Action Bar: Tambah Tempat */}
+          <View style={styles.topActionBar}>
+            <TouchableOpacity
               style={[
-                styles.searchBox,
-                {
-                  backgroundColor: colors.card,
-                  borderColor: colors.border,
-                },
+                styles.topAddButton,
+                { backgroundColor: colors.accent, shadowColor: colors.accent },
               ]}
+              onPress={() => setShowAddPlaceModal(true)}
+              activeOpacity={0.85}
             >
-              <Ionicons name="search-outline" size={18} color={colors.subtext} />
-              <TextInput
-                style={[styles.searchInput, { color: colors.text }]}
-                placeholder="Cari tempat laundry / alamat..."
-                placeholderTextColor={colors.subtext}
-                value={placeSearch}
-                onChangeText={setPlaceSearch}
-              />
-              {placeSearch.length > 0 && (
-                <TouchableOpacity onPress={() => setPlaceSearch('')}>
-                  <Ionicons name="close-circle" size={18} color={colors.subtext} />
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
+              <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+              <Text style={styles.topAddButtonText}>Tambah Tempat Laundry</Text>
+            </TouchableOpacity>
+          </View>
 
+          {/* Search Box Tempat */}
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="search-outline" size={18} color={colors.subtext} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholder="Cari tempat, alamat, atau review..."
+              placeholderTextColor={colors.subtext}
+              value={placeSearch}
+              onChangeText={setPlaceSearch}
+            />
+            {placeSearch.length > 0 && (
+              <TouchableOpacity onPress={() => setPlaceSearch('')}>
+                <Ionicons name="close-circle" size={18} color={colors.subtext} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Daftar Tempat Laundry */}
           <FlatList
             data={filteredPlaces}
             keyExtractor={(item) => String(item.id)}
@@ -345,7 +611,7 @@ export default function MasterDataScreen() {
             ListEmptyComponent={
               <EmptyState
                 icon="storefront-outline"
-                title="Belum ada tempat laundry"
+                title="Tempat laundry tidak ditemukan"
                 subtitle="Tambahkan lokasi laundry langganan Anda."
               />
             }
@@ -366,8 +632,8 @@ export default function MasterDataScreen() {
                     : null,
                 ]}
               >
-                <View style={[styles.categoryIconBadge, { backgroundColor: colors.accentLight }]}>
-                  <Ionicons name="business-outline" size={22} color={colors.accent} />
+                <View style={[styles.iconBadge, { backgroundColor: colors.accentLight }]}>
+                  <Ionicons name="business-outline" size={20} color={colors.accent} />
                 </View>
                 <View style={styles.cardInfo}>
                   <View style={styles.placeTitleRow}>
@@ -395,19 +661,13 @@ export default function MasterDataScreen() {
                   </View>
 
                   {item.alamat ? (
-                    <Text style={[styles.cardSubtitle, { color: colors.subtext }]} numberOfLines={1}>
+                    <Text
+                      style={[styles.cardSubtitle, { color: colors.subtext }]}
+                      numberOfLines={1}
+                    >
                       {item.alamat}
                     </Text>
-                  ) : (
-                    <Text
-                      style={[
-                        styles.cardSubtitle,
-                        { color: colors.subtext, fontStyle: 'italic' },
-                      ]}
-                    >
-                      Alamat belum diatur
-                    </Text>
-                  )}
+                  ) : null}
 
                   {(item.jam_buka || item.jam_tutup) && (
                     <View style={styles.timeBadge}>
@@ -438,45 +698,32 @@ export default function MasterDataScreen() {
 
                 <View style={styles.cardActions}>
                   <TouchableOpacity
-                    style={styles.actionIconButton}
+                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
                     onPress={() => handleToggleFavorite(item)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
                     <Ionicons
                       name={item.is_favorite ? 'star' : 'star-outline'}
-                      size={19}
+                      size={17}
                       color={item.is_favorite ? '#EAB308' : colors.subtext}
                     />
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={styles.actionIconButton}
+                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
                     onPress={() => handleDeletePlace(item)}
                   >
-                    <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                    <Ionicons name="trash-outline" size={16} color={colors.danger} />
                   </TouchableOpacity>
                 </View>
               </View>
             )}
           />
-
-          <TouchableOpacity
-            style={[
-              styles.floatingAddButton,
-              {
-                backgroundColor: colors.accent,
-                shadowColor: colors.accent,
-              },
-            ]}
-            onPress={() => setShowAddPlaceModal(true)}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="add" size={22} color="#FFFFFF" />
-            <Text style={styles.floatingAddText}>Tambah Tempat Laundry</Text>
-          </TouchableOpacity>
         </View>
       )}
 
-      {/* Consistent Modal Tambah/Edit Kategori dengan PageSheet & Safe Insets */}
+      {/* ========================================================================= */}
+      {/* MODAL 1: TAMBAH / EDIT KATEGORI */}
+      {/* ========================================================================= */}
       <Modal
         visible={catModalVisible}
         animationType="slide"
@@ -546,7 +793,83 @@ export default function MasterDataScreen() {
         </View>
       </Modal>
 
-      {/* Consistent Modal Tambah Tempat Laundry dengan PageSheet & Safe Insets */}
+      {/* ========================================================================= */}
+      {/* MODAL 2: TAMBAH / EDIT MERK / BRAND */}
+      {/* ========================================================================= */}
+      <Modal
+        visible={brandModalVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setBrandModalVisible(false)}
+      >
+        <View
+          style={[
+            styles.modalSafeContainer,
+            {
+              backgroundColor: colors.card,
+              paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
+              paddingBottom: safeBottomPadding,
+            },
+          ]}
+        >
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <View>
+              <Text style={[styles.modalHeaderTitle, { color: colors.text }]}>
+                {brandEditing ? 'Ubah Merk Pakaian' : 'Merk Pakaian Baru'}
+              </Text>
+              <Text style={[styles.modalHeaderSubtitle, { color: colors.subtext }]}>
+                {brandEditing
+                  ? 'Perbarui nama merk di seluruh pakaian'
+                  : 'Daftarkan brand favorit Anda'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setBrandModalVisible(false)}
+              style={[styles.modalCloseBtn, { backgroundColor: colors.background }]}
+            >
+              <Ionicons name="close" size={22} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={{ padding: spacing.md, gap: spacing.md }}>
+            <Text style={[styles.inputLabel, { color: colors.text }]}>Nama Merk / Brand</Text>
+            <TextInput
+              style={[
+                styles.modalInput,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+              ]}
+              placeholder="Contoh: Uniqlo, Zara, H&M, Erigo, Nike"
+              placeholderTextColor={colors.subtext}
+              value={brandInputName}
+              onChangeText={setBrandInputName}
+              autoFocus
+            />
+
+            <TouchableOpacity
+              style={[
+                styles.modalSubmitBtn,
+                {
+                  backgroundColor: '#0284C7',
+                  shadowColor: '#0284C7',
+                },
+              ]}
+              onPress={handleSaveBrand}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
+              <Text style={styles.modalSubmitText}>Simpan Merk</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* MODAL 3: TAMBAH TEMPAT LAUNDRY */}
+      {/* ========================================================================= */}
       <Modal
         visible={showAddPlaceModal}
         animationType="slide"
@@ -563,7 +886,12 @@ export default function MasterDataScreen() {
             },
           ]}
         >
-          <View style={[styles.modalHeader, { borderBottomColor: colors.border, backgroundColor: colors.card }]}>
+          <View
+            style={[
+              styles.modalHeader,
+              { borderBottomColor: colors.border, backgroundColor: colors.card },
+            ]}
+          >
             <View>
               <Text style={[styles.modalHeaderTitle, { color: colors.text }]}>
                 Tempat Laundry Baru
@@ -612,16 +940,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 9,
-    gap: 6,
+    gap: 5,
     borderRadius: radius.sm,
   },
   segmentText: {
-    fontSize: 13,
+    fontSize: 12,
   },
   tabContent: {
     flex: 1,
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
+  },
+  topActionBar: {
+    marginTop: spacing.xs,
+    marginBottom: 4,
+  },
+  topAddButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: radius.md,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  topAddButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
   searchBox: {
     flexDirection: 'row',
@@ -629,7 +977,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    marginVertical: spacing.sm,
+    marginVertical: spacing.xs,
     borderWidth: 1,
     shadowColor: '#000',
     shadowOpacity: 0.02,
@@ -643,7 +991,7 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     paddingBottom: 110,
-    paddingTop: spacing.xs,
+    paddingTop: 4,
     gap: spacing.sm,
   },
   card: {
@@ -658,10 +1006,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
-  categoryIconBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  iconBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.sm,
@@ -718,33 +1066,12 @@ const styles = StyleSheet.create({
   },
   cardActions: {
     flexDirection: 'row',
-    gap: 2,
+    gap: 4,
     alignItems: 'center',
   },
-  actionIconButton: {
+  actionBtn: {
     padding: 7,
     borderRadius: radius.sm,
-  },
-  floatingAddButton: {
-    position: 'absolute',
-    bottom: 95,
-    left: spacing.md,
-    right: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.md,
-    paddingVertical: 14,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  floatingAddText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
   },
   modalSafeContainer: {
     flex: 1,

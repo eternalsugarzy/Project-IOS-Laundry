@@ -17,6 +17,7 @@ import { Category, getAllCategories } from '../db/categories';
 import { WardrobeInput } from '../db/wardrobe';
 import { promptAndPickPhoto, deletePhoto } from '../lib/photos';
 import { CategoryPicker } from './CategoryPicker';
+import { BrandPicker } from './BrandPicker';
 
 export function WardrobeForm({
   initial,
@@ -30,7 +31,7 @@ export function WardrobeForm({
   const { colors, isDark } = useTheme();
   const [categories, setCategories] = useState<Category[]>(() => getAllCategories());
   const [nama, setNama] = useState(initial?.nama_baju ?? '');
-  const [merk, setMerk] = useState(initial?.merk ?? '');
+  const [merk, setMerk] = useState<string | null>(initial?.merk ?? null);
   const [categoryId, setCategoryId] = useState<number | null>(
     initial?.category_id ?? categories[0]?.id ?? null
   );
@@ -72,7 +73,7 @@ export function WardrobeForm({
 
     onSubmit({
       nama_baju: trimmedNama,
-      merk: merk.trim() || null,
+      merk: merk ? merk.trim() : null,
       category_id: categoryId,
       foto_uri: fotoUri,
     });
@@ -102,28 +103,9 @@ export function WardrobeForm({
         />
       </View>
 
-      {/* Input Merk Pakaian */}
-      <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.text }]}>Merk / Brand (Opsional)</Text>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-              color: colors.text,
-            },
-          ]}
-          value={merk}
-          onChangeText={setMerk}
-          placeholder="Contoh: Uniqlo, Zara, H&M, Erigo, Nike"
-          placeholderTextColor={colors.subtext}
-        />
-      </View>
-
       {/* Picker Kategori */}
       <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.text }]}>Kategori</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Kategori Pakaian</Text>
         <CategoryPicker
           categories={categories}
           selectedId={categoryId}
@@ -132,6 +114,15 @@ export function WardrobeForm({
             setCategories((prev) => [...prev, c]);
             setCategoryId(c.id);
           }}
+        />
+      </View>
+
+      {/* Picker Merk Pakaian dari Master Data */}
+      <View style={styles.section}>
+        <Text style={[styles.label, { color: colors.text }]}>Merk / Brand</Text>
+        <BrandPicker
+          selectedBrand={merk}
+          onChange={setMerk}
         />
       </View>
 

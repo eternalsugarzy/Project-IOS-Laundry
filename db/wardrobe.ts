@@ -1,5 +1,6 @@
 // db/wardrobe.ts
 import { db } from './client';
+import { getAllBrands as getMasterBrands } from './brands';
 
 export interface WardrobeItem {
   id: number;
@@ -30,8 +31,8 @@ export function getAllWardrobe(): WardrobeItem[] {
 
 export function searchWardrobe(query: string): WardrobeItem[] {
   return db.getAllSync<WardrobeItem>(
-    `${SELECT} WHERE w.nama_baju LIKE ? OR w.merk LIKE ? ORDER BY w.nama_baju`,
-    [`%${query}%`, `%${query}%`]
+    `${SELECT} WHERE w.nama_baju LIKE ? OR w.merk LIKE ? OR c.nama_kategori LIKE ? ORDER BY w.nama_baju`,
+    [`%${query}%`, `%${query}%`, `%${query}%`]
   );
 }
 
@@ -40,10 +41,7 @@ export function getWardrobeById(id: number): WardrobeItem | null {
 }
 
 export function getAllBrands(): string[] {
-  const rows = db.getAllSync<{ merk: string }>(
-    `SELECT DISTINCT merk FROM laundry_wardrobe WHERE merk IS NOT NULL AND TRIM(merk) != '' ORDER BY merk ASC`
-  );
-  return rows.map((r) => r.merk);
+  return getMasterBrands().map((b) => b.nama_merk);
 }
 
 export function createWardrobeItem(input: WardrobeInput): WardrobeItem {

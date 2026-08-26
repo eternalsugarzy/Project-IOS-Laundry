@@ -14,8 +14,9 @@ import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { spacing, radius } from '../../constants/theme';
 import { useTheme } from '../../context/ThemeContext';
-import { getAllWardrobe, deleteWardrobeItem, getAllBrands, WardrobeItem } from '../../db/wardrobe';
+import { getAllWardrobe, deleteWardrobeItem, WardrobeItem } from '../../db/wardrobe';
 import { getAllCategories, Category } from '../../db/categories';
+import { getAllBrands, Brand } from '../../db/brands';
 import { deletePhoto } from '../../lib/photos';
 import { EmptyState } from '../../components/EmptyState';
 
@@ -23,7 +24,7 @@ export default function KelolaPakaianScreen() {
   const { colors, isDark } = useTheme();
   const [items, setItems] = useState<WardrobeItem[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [brands, setBrands] = useState<string[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -60,11 +61,12 @@ export default function KelolaPakaianScreen() {
   const filteredItems = items.filter((item) => {
     const matchCat = selectedCategory === null || item.category_id === selectedCategory;
     const matchBrand = selectedBrand === null || item.merk === selectedBrand;
+    const searchTerms = search.toLowerCase().trim();
     const matchSearch =
-      !search.trim() ||
-      item.nama_baju.toLowerCase().includes(search.toLowerCase()) ||
-      item.nama_kategori.toLowerCase().includes(search.toLowerCase()) ||
-      (item.merk && item.merk.toLowerCase().includes(search.toLowerCase()));
+      !searchTerms ||
+      item.nama_baju.toLowerCase().includes(searchTerms) ||
+      item.nama_kategori.toLowerCase().includes(searchTerms) ||
+      (item.merk && item.merk.toLowerCase().includes(searchTerms));
     return matchCat && matchBrand && matchSearch;
   });
 
@@ -72,7 +74,7 @@ export default function KelolaPakaianScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Search Box */}
+      {/* Search Box Cerdas Multi-Field */}
       <View
         style={[
           styles.searchBox,
@@ -85,7 +87,7 @@ export default function KelolaPakaianScreen() {
         <Ionicons name="search-outline" size={18} color={colors.subtext} />
         <TextInput
           style={[styles.searchInput, { color: colors.text }]}
-          placeholder="Cari nama pakaian atau merk (e.g. Uniqlo)..."
+          placeholder="Cari pakaian, kategori, atau merk..."
           placeholderTextColor={colors.subtext}
           value={search}
           onChangeText={setSearch}
@@ -146,30 +148,32 @@ export default function KelolaPakaianScreen() {
         />
       </View>
 
-      {/* Filter Section: Merk / Brand */}
+      {/* Filter Section: Merk / Brand dari Master Data */}
       {brands.length > 0 && (
         <View style={styles.filterSection}>
           <View style={styles.filterHeader}>
             <Text style={[styles.filterLabel, { color: colors.subtext }]}>MERK / BRAND</Text>
             {selectedBrand !== null && (
               <TouchableOpacity onPress={() => setSelectedBrand(null)}>
-                <Text style={[styles.resetFilterText, { color: colors.accent }]}>Reset</Text>
+                <Text style={[styles.resetFilterText, { color: '#0284C7' }]}>Reset</Text>
               </TouchableOpacity>
             )}
           </View>
 
           <FlatList
             horizontal
-            data={['Semua', ...brands]}
-            keyExtractor={(b) => b}
+            data={[{ id: 0, nama_merk: 'Semua' } as Brand, ...brands]}
+            keyExtractor={(b) => String(b.id)}
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.chipRow}
             renderItem={({ item }) => {
-              const isAll = item === 'Semua';
-              const isSelected = isAll ? selectedBrand === null : selectedBrand === item;
+              const isAll = item.id === 0;
+              const isSelected = isAll
+                ? selectedBrand === null
+                : selectedBrand === item.nama_merk;
               return (
                 <TouchableOpacity
-                  onPress={() => setSelectedBrand(isAll ? null : item)}
+                  onPress={() => setSelectedBrand(isAll ? null : item.nama_merk)}
                   style={[
                     styles.brandChip,
                     {
@@ -179,12 +183,14 @@ export default function KelolaPakaianScreen() {
                   ]}
                   activeOpacity={0.7}
                 >
-                  <Ionicons
-                    name="pricetag"
-                    size={11}
-                    color={isSelected ? '#FFFFFF' : colors.subtext}
-                    style={{ marginRight: 4 }}
-                  />
+                  {!isAll && (
+                    <Ionicons
+                      name="pricetag"
+                      size={11}
+                      color={isSelected ? '#FFFFFF' : colors.subtext}
+                      style={{ marginRight: 4 }}
+                    />
+                  )}
                   <Text
                     style={[
                       styles.brandChipText,
@@ -194,7 +200,7 @@ export default function KelolaPakaianScreen() {
                       },
                     ]}
                   >
-                    {item}
+                    {item.nama_merk}
                   </Text>
                 </TouchableOpacity>
               );

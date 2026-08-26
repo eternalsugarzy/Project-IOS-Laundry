@@ -15,14 +15,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { spacing, radius } from '../../constants/theme';
 import { useTheme, ThemeMode } from '../../context/ThemeContext';
 import { db } from '../../db/client';
 import {
-  getFilteredSpendingSummary,
   getTopPlacesBySpending,
-  SpendingSummary,
   PlaceSpendingStat,
 } from '../../db/orders';
 import { getMostWashedClothes, getAllLostItems, WashedClothStat } from '../../db/items';
@@ -30,13 +27,8 @@ import { getOwnerName, setOwnerName } from '../../db/settings';
 import { exportAndShareJSON, exportAndShareCSV } from '../../lib/export';
 import { sendTestNotification } from '../../lib/notifications';
 
-type SpendingFilterType = 'hari_ini' | 'minggu_ini' | 'bulan_ini' | 'tahun_ini' | 'semua';
-
 interface AppStats {
   totalOrders: number;
-  totalWardrobe: number;
-  totalPlaces: number;
-  totalCategories: number;
   lostItemsCount: number;
 }
 
@@ -52,24 +44,12 @@ export default function PengaturanScreen() {
 
   const [stats, setStats] = useState<AppStats>({
     totalOrders: 0,
-    totalWardrobe: 0,
-    totalPlaces: 0,
-    totalCategories: 0,
     lostItemsCount: 0,
   });
 
   const [topWashed, setTopWashed] = useState<WashedClothStat[]>([]);
   const [topPlaces, setTopPlaces] = useState<PlaceSpendingStat[]>([]);
-
-  const [spendingFilter, setSpendingFilter] = useState<SpendingFilterType>('bulan_ini');
-  const [targetDate, setTargetDate] = useState<Date>(new Date());
-  const [showDatePicker, setShowDatePicker] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [spending, setSpending] = useState<SpendingSummary>({
-    totalSpent: 0,
-    orderCount: 0,
-    avgPerOrder: 0,
-  });
 
   const loadData = useCallback(() => {
     try {
@@ -77,27 +57,20 @@ export default function PengaturanScreen() {
       setOwnerNameState(currentName);
 
       const orders = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_orders')?.c ?? 0;
-      const wardrobe = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_wardrobe')?.c ?? 0;
-      const places = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_places')?.c ?? 0;
-      const categories = db.getFirstSync<{ c: number }>('SELECT COUNT(*) as c FROM laundry_categories')?.c ?? 0;
       const lost = getAllLostItems().length;
 
       setStats({
         totalOrders: orders,
-        totalWardrobe: wardrobe,
-        totalPlaces: places,
-        totalCategories: categories,
         lostItemsCount: lost,
       });
 
       // Load analytics
-      setSpending(getFilteredSpendingSummary(spendingFilter, targetDate));
       setTopWashed(getMostWashedClothes());
       setTopPlaces(getTopPlacesBySpending());
     } catch {
       // ignore
     }
-  }, [spendingFilter, targetDate]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -169,9 +142,9 @@ export default function PengaturanScreen() {
 
   function handleChangelog() {
     Alert.alert(
-      'Catatan Rilis v1.4.0',
-      '• Personalisasi Pemilik: Sapaan Otomatis (Halo, Firmanto 👋)\n• Preset Layanan Cepat (Express 1 Hari / Reguler 3 Hari / Hemat 5 Hari)\n• Pusat Pelacakan Baju Hilang & Template WhatsApp Klaim\n• Statistik Pakaian Paling Sering Dicuci & Tempat Laundry Teratas\n• Mode Gelap Global & Liquid Glass Tab Bar (expo-blur)',
-      [{ text: 'Keren!', style: 'default' }]
+      'Catatan Rilis v1.5.0',
+      '• Master Data Merk / Brand (CRUD Penuh) & Dropdown Picker di Form Pakaian\n• Analisis Pengeluaran & Ringkasan Database Dipindahkan ke Tab Home\n• Layar Khusus Histori Order Lengkap dengan Filter Tempat, Waktu, dan Pencarian Cerdas\n• Home Hanya Menampilkan 3 Order Terakhir yang Ringkas & Interaktif\n• Reposisi Tombol Tambah Master Data Tanpa Menutupi List saat Scroll',
+      [{ text: 'Luar Biasa!', style: 'default' }]
     );
   }
 
@@ -186,7 +159,7 @@ export default function PengaturanScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
     >
-      {/* Brand Card & Developer Profile Card */}
+      {/* Brand Card & Owner Profile Card */}
       <View
         style={[
           styles.brandCard,
@@ -206,7 +179,7 @@ export default function PengaturanScreen() {
 
         <View style={styles.badgeRow}>
           <View style={[styles.versionBadge, { backgroundColor: colors.accentLight }]}>
-            <Text style={[styles.versionText, { color: colors.accent }]}>v1.4.0 (Terbaru)</Text>
+            <Text style={[styles.versionText, { color: colors.accent }]}>v1.5.0 (Terbaru)</Text>
           </View>
           <View style={[styles.versionBadge, { backgroundColor: colors.successLight }]}>
             <Text style={[styles.versionText, { color: colors.success }]}>100% Offline</Text>
@@ -243,6 +216,40 @@ export default function PengaturanScreen() {
           </View>
         </TouchableOpacity>
       </View>
+
+      {/* Menu Tombol Khusus Histori Order Lengkap */}
+      <Text style={[styles.sectionHeader, { color: colors.subtext }]}>
+        HISTORI & RIWAYAT TRANSAKSI
+      </Text>
+      <TouchableOpacity
+        style={[
+          styles.historyMenuCard,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+        onPress={() => router.push('/order/history')}
+        activeOpacity={0.8}
+      >
+        <View style={[styles.historyMenuIconBadge, { backgroundColor: colors.accentLight }]}>
+          <Ionicons name="receipt" size={22} color={colors.accent} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.historyMenuTitle, { color: colors.text }]}>
+            Histori Seluruh Order
+          </Text>
+          <Text style={{ fontSize: 11, color: colors.subtext, marginTop: 1 }}>
+            Filter berdasarkan tempat, hari, tgl, minggu, bulan & tahun
+          </Text>
+        </View>
+        <View style={[styles.historyCountPill, { backgroundColor: colors.accentLight }]}>
+          <Text style={[styles.historyCountText, { color: colors.accent }]}>
+            {stats.totalOrders} Order
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
+      </TouchableOpacity>
 
       {/* Tema Tampilan / Dark Mode Switcher */}
       <Text style={[styles.sectionHeader, { color: colors.subtext }]}>TEMA TAMPILAN (DARK MODE)</Text>
@@ -341,7 +348,7 @@ export default function PengaturanScreen() {
           </Text>
           <Text style={{ fontSize: 11, color: colors.subtext }}>
             {stats.lostItemsCount > 0
-              ? `${stats.lostItemsCount} pakaian perlu diklaim ke pihak laundry`
+              ? `${stats.lostItemsCount} pakaian perlu diklaim via WhatsApp`
               : 'Semua pakaian cucian Anda telah diterima lengkap'}
           </Text>
         </View>
@@ -352,254 +359,9 @@ export default function PengaturanScreen() {
         />
       </TouchableOpacity>
 
-      {/* Interactive Financial & Spending Analytics Card */}
-      <Text style={[styles.sectionHeader, { color: colors.subtext }]}>
-        ANALISIS PENGELUARAN LAUNDRY
-      </Text>
-      <View
-        style={[
-          styles.analyticsCard,
-          {
-            backgroundColor: colors.card,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        {/* Filter Switcher Pills */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.spendingFilterRow}
-        >
-          <TouchableOpacity
-            style={[
-              styles.filterPill,
-              {
-                backgroundColor: spendingFilter === 'hari_ini' ? colors.accent : colors.background,
-                borderColor: spendingFilter === 'hari_ini' ? colors.accent : colors.border,
-              },
-            ]}
-            onPress={() => setSpendingFilter('hari_ini')}
-          >
-            <Text
-              style={[
-                styles.filterPillText,
-                {
-                  color: spendingFilter === 'hari_ini' ? '#FFFFFF' : colors.subtext,
-                  fontWeight: spendingFilter === 'hari_ini' ? '700' : '600',
-                },
-              ]}
-            >
-              Hari Ini
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterPill,
-              {
-                backgroundColor: spendingFilter === 'minggu_ini' ? colors.accent : colors.background,
-                borderColor: spendingFilter === 'minggu_ini' ? colors.accent : colors.border,
-              },
-            ]}
-            onPress={() => setSpendingFilter('minggu_ini')}
-          >
-            <Text
-              style={[
-                styles.filterPillText,
-                {
-                  color: spendingFilter === 'minggu_ini' ? '#FFFFFF' : colors.subtext,
-                  fontWeight: spendingFilter === 'minggu_ini' ? '700' : '600',
-                },
-              ]}
-            >
-              Minggu Ini
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterPill,
-              {
-                backgroundColor: spendingFilter === 'bulan_ini' ? colors.accent : colors.background,
-                borderColor: spendingFilter === 'bulan_ini' ? colors.accent : colors.border,
-              },
-            ]}
-            onPress={() => setSpendingFilter('bulan_ini')}
-          >
-            <Text
-              style={[
-                styles.filterPillText,
-                {
-                  color: spendingFilter === 'bulan_ini' ? '#FFFFFF' : colors.subtext,
-                  fontWeight: spendingFilter === 'bulan_ini' ? '700' : '600',
-                },
-              ]}
-            >
-              Bulan Ini
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterPill,
-              {
-                backgroundColor: spendingFilter === 'tahun_ini' ? colors.accent : colors.background,
-                borderColor: spendingFilter === 'tahun_ini' ? colors.accent : colors.border,
-              },
-            ]}
-            onPress={() => setSpendingFilter('tahun_ini')}
-          >
-            <Text
-              style={[
-                styles.filterPillText,
-                {
-                  color: spendingFilter === 'tahun_ini' ? '#FFFFFF' : colors.subtext,
-                  fontWeight: spendingFilter === 'tahun_ini' ? '700' : '600',
-                },
-              ]}
-            >
-              Tahun Ini
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterPill,
-              {
-                backgroundColor: spendingFilter === 'semua' ? colors.accent : colors.background,
-                borderColor: spendingFilter === 'semua' ? colors.accent : colors.border,
-              },
-            ]}
-            onPress={() => setSpendingFilter('semua')}
-          >
-            <Text
-              style={[
-                styles.filterPillText,
-                {
-                  color: spendingFilter === 'semua' ? '#FFFFFF' : colors.subtext,
-                  fontWeight: spendingFilter === 'semua' ? '700' : '600',
-                },
-              ]}
-            >
-              Semua Waktu
-            </Text>
-          </TouchableOpacity>
-        </ScrollView>
-
-        {/* Display Total Pengeluaran */}
-        <View
-          style={[
-            styles.totalDisplayBox,
-            {
-              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#F0FDFA',
-              borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#CCFBF1',
-            },
-          ]}
-        >
-          <Text style={[styles.totalDisplayLabel, { color: colors.accent }]}>
-            {spendingFilter === 'hari_ini'
-              ? 'Total Hari Ini'
-              : spendingFilter === 'minggu_ini'
-              ? 'Total Minggu Ini'
-              : spendingFilter === 'bulan_ini'
-              ? 'Total Bulan Ini'
-              : spendingFilter === 'tahun_ini'
-              ? 'Total Tahun Ini'
-              : 'Total Seluruh Pengeluaran'}
-          </Text>
-          <Text style={[styles.totalDisplayAmount, { color: isDark ? '#38BDF8' : '#0F766E' }]}>
-            Rp {spending.totalSpent.toLocaleString('id-ID')}
-          </Text>
-        </View>
-
-        <View style={styles.analyticsDetailsRow}>
-          <View
-            style={[
-              styles.analyticsDetailBox,
-              {
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : colors.background,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <Text style={[styles.analyticsDetailLabel, { color: colors.subtext }]}>
-              Jumlah Order
-            </Text>
-            <Text style={[styles.analyticsDetailValue, { color: colors.text }]}>
-              {spending.orderCount} Transaksi
-            </Text>
-          </View>
-          <View
-            style={[
-              styles.analyticsDetailBox,
-              {
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : colors.background,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <Text style={[styles.analyticsDetailLabel, { color: colors.subtext }]}>
-              Rata-rata / Order
-            </Text>
-            <Text style={[styles.analyticsDetailValue, { color: colors.text }]}>
-              Rp {spending.avgPerOrder.toLocaleString('id-ID')}
-            </Text>
-          </View>
-        </View>
-
-        {spendingFilter === 'hari_ini' && (
-          <TouchableOpacity
-            style={styles.changeDateBtn}
-            onPress={() => setShowDatePicker(true)}
-          >
-            <Ionicons name="calendar-outline" size={14} color={colors.accent} />
-            <Text style={[styles.changeDateText, { color: colors.accent }]}>
-              Ganti Tanggal ({targetDate.toLocaleDateString('id-ID')})
-            </Text>
-          </TouchableOpacity>
-        )}
-
-        {showDatePicker && (
-          <Modal transparent animationType="fade" visible={showDatePicker}>
-            <View style={styles.datePickerOverlay}>
-              <View
-                style={[
-                  styles.datePickerModalCard,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-              >
-                <View style={[styles.datePickerHeader, { borderBottomColor: colors.border }]}>
-                  <Text style={[styles.datePickerTitle, { color: colors.text }]}>
-                    Pilih Tanggal Analisis
-                  </Text>
-                  <TouchableOpacity onPress={() => setShowDatePicker(false)}>
-                    <Text style={[styles.datePickerDoneText, { color: colors.accent }]}>
-                      Selesai
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-                <DateTimePicker
-                  value={targetDate}
-                  mode="date"
-                  display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                  themeVariant={isDark ? 'dark' : 'light'}
-                  textColor={colors.text}
-                  accentColor={colors.accent}
-                  onChange={(_, date) => {
-                    if (Platform.OS !== 'ios') setShowDatePicker(false);
-                    if (date) setTargetDate(date);
-                  }}
-                />
-              </View>
-            </View>
-          </Modal>
-        )}
-      </View>
-
       {/* Wawasan & Statistik Cerdas Laundry */}
       <Text style={[styles.sectionHeader, { color: colors.subtext }]}>
-        WAWASAN & STATISTIK LAUNDRY
+        WAWASAN & STATISTIK CERDAS LAUNDRY
       </Text>
       <View
         style={[
@@ -737,7 +499,7 @@ export default function PengaturanScreen() {
               Backup Lengkap (Format JSON)
             </Text>
             <Text style={[styles.exportBtnSub, { color: colors.subtext }]}>
-              Simpan seluruh data lemari baju, kategori & tempat
+              Simpan seluruh data lemari baju, merk, kategori & tempat
             </Text>
           </View>
           <Ionicons name="share-outline" size={18} color={colors.accent} />
@@ -756,65 +518,6 @@ export default function PengaturanScreen() {
             </Text>
           </View>
         )}
-      </View>
-
-      {/* Ringkasan Data Database SQLite Section */}
-      <Text style={[styles.sectionHeader, { color: colors.subtext }]}>
-        RINGKASAN DATA DATABASE LOKAL
-      </Text>
-      <View style={styles.statsGrid}>
-        <View
-          style={[
-            styles.statBox,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Ionicons name="receipt-outline" size={20} color={colors.accent} />
-          <Text style={[styles.statNumber, { color: colors.text }]}>{stats.totalOrders}</Text>
-          <Text style={[styles.statLabel, { color: colors.subtext }]}>Total Order</Text>
-        </View>
-        <View
-          style={[
-            styles.statBox,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Ionicons name="shirt-outline" size={20} color="#3B82F6" />
-          <Text style={[styles.statNumber, { color: colors.text }]}>{stats.totalWardrobe}</Text>
-          <Text style={[styles.statLabel, { color: colors.subtext }]}>Koleksi Baju</Text>
-        </View>
-        <View
-          style={[
-            styles.statBox,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Ionicons name="storefront-outline" size={20} color="#F59E0B" />
-          <Text style={[styles.statNumber, { color: colors.text }]}>{stats.totalPlaces}</Text>
-          <Text style={[styles.statLabel, { color: colors.subtext }]}>Tempat Laundry</Text>
-        </View>
-        <View
-          style={[
-            styles.statBox,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Ionicons name="pricetags-outline" size={20} color="#8B5CF6" />
-          <Text style={[styles.statNumber, { color: colors.text }]}>{stats.totalCategories}</Text>
-          <Text style={[styles.statLabel, { color: colors.subtext }]}>Kategori</Text>
-        </View>
       </View>
 
       {/* Menu Grup Informasi & Utilitas */}
@@ -875,12 +578,12 @@ export default function PengaturanScreen() {
               Ketuk untuk melihat changelog
             </Text>
           </View>
-          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.4.0</Text>
+          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.5.0</Text>
         </TouchableOpacity>
       </View>
 
       <Text style={[styles.footerNote, { color: colors.subtext }]}>
-        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.4.0
+        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.5.0
       </Text>
 
       {/* Modal Edit Nama Pemilik */}
@@ -1057,6 +760,39 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
     letterSpacing: 0.5,
   },
+  historyMenuCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    marginBottom: spacing.md,
+    shadowColor: '#000',
+    shadowOpacity: 0.03,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  historyMenuIconBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyMenuTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  historyCountPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+  },
+  historyCountText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
   themeCard: {
     borderRadius: radius.lg,
     padding: spacing.sm,
@@ -1102,111 +838,6 @@ const styles = StyleSheet.create({
   },
   lostMenuTitle: {
     fontSize: 14,
-    fontWeight: '700',
-  },
-  analyticsCard: {
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    marginBottom: spacing.md,
-    shadowColor: '#000',
-    shadowOpacity: 0.03,
-    shadowRadius: 5,
-    elevation: 2,
-    gap: spacing.sm,
-  },
-  spendingFilterRow: {
-    gap: 6,
-    paddingVertical: 2,
-  },
-  filterPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-  },
-  filterPillText: {
-    fontSize: 12,
-  },
-  totalDisplayBox: {
-    borderRadius: radius.md,
-    padding: spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    marginTop: 2,
-  },
-  totalDisplayLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-  },
-  totalDisplayAmount: {
-    fontSize: 24,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  analyticsDetailsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  analyticsDetailBox: {
-    flex: 1,
-    borderRadius: radius.sm,
-    padding: 10,
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  analyticsDetailLabel: {
-    fontSize: 11,
-  },
-  analyticsDetailValue: {
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  changeDateBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 6,
-  },
-  changeDateText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  datePickerOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.md,
-  },
-  datePickerModalCard: {
-    width: '100%',
-    maxWidth: 380,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 8,
-  },
-  datePickerHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: spacing.sm,
-    borderBottomWidth: 1,
-    marginBottom: spacing.sm,
-  },
-  datePickerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  datePickerDoneText: {
-    fontSize: 15,
     fontWeight: '700',
   },
   insightCard: {
@@ -1314,29 +945,6 @@ const styles = StyleSheet.create({
   },
   exportingText: {
     fontSize: 12,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  statBox: {
-    flex: 1,
-    minWidth: '45%',
-    borderRadius: radius.md,
-    padding: spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-  },
-  statNumber: {
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 4,
-  },
-  statLabel: {
-    fontSize: 11,
-    marginTop: 2,
   },
   menuGroup: {
     borderRadius: radius.md,
