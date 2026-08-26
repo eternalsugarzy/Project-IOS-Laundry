@@ -19,10 +19,8 @@ import { spacing, radius } from '../../constants/theme';
 import { useTheme } from '../../context/ThemeContext';
 import {
   queryOrders,
-  getFilteredSpendingSummary,
   Order,
   OrderStatus,
-  SpendingSummary,
 } from '../../db/orders';
 import { getItemsByOrder } from '../../db/items';
 import { getAllPlaces, Place } from '../../db/places';
@@ -32,10 +30,10 @@ import { EmptyState } from '../../components/EmptyState';
 type TimeFilterType = 'semua' | 'hari_ini' | 'minggu_ini' | 'bulan_ini' | 'tahun_ini';
 
 const STATUS_FILTERS: { label: string; value: OrderStatus | 'semua'; icon: string }[] = [
-  { label: 'Semua Status', value: 'semua', icon: 'list-outline' },
+  { label: 'Semua', value: 'semua', icon: 'list-outline' },
   { label: 'Diproses', value: 'diproses', icon: 'sync-outline' },
-  { label: 'Siap Diambil', value: 'siap_diambil', icon: 'cube-outline' },
-  { label: 'Sudah Diambil', value: 'sudah_diambil', icon: 'checkmark-circle-outline' },
+  { label: 'Siap', value: 'siap_diambil', icon: 'cube-outline' },
+  { label: 'Selesai', value: 'sudah_diambil', icon: 'checkmark-circle-outline' },
 ];
 
 export default function HistoryOrderScreen() {
@@ -112,7 +110,7 @@ export default function HistoryOrderScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header Bar */}
+      {/* Header Bar Kompak & Rapi */}
       <View
         style={[
           styles.headerBar,
@@ -126,13 +124,24 @@ export default function HistoryOrderScreen() {
         <TouchableOpacity
           style={[styles.backButton, { backgroundColor: colors.background }]}
           onPress={() => router.back()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Ionicons name="arrow-back" size={20} color={colors.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Histori Seluruh Order</Text>
-          <Text style={[styles.headerSub, { color: colors.subtext }]}>
-            {orders.length} order ditemukan
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Histori Order</Text>
+        </View>
+        <View
+          style={[
+            styles.summaryPillHeader,
+            {
+              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#F0F9FF',
+              borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#BAE6FD',
+            },
+          ]}
+        >
+          <Text style={[styles.summaryPillText, { color: colors.accent }]}>
+            Rp {totalSpent.toLocaleString('id-ID')} ({orders.length})
           </Text>
         </View>
       </View>
@@ -143,37 +152,34 @@ export default function HistoryOrderScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <View style={styles.filterSection}>
-            {/* Search Input */}
+          <View style={styles.compactFilterSection}>
+            {/* Search Box Ramping */}
             <View
               style={[
-                styles.searchBox,
+                styles.compactSearchBox,
                 { backgroundColor: colors.card, borderColor: colors.border },
               ]}
             >
-              <Ionicons name="search-outline" size={18} color={colors.subtext} />
+              <Ionicons name="search-outline" size={16} color={colors.subtext} />
               <TextInput
-                style={[styles.searchInput, { color: colors.text }]}
-                placeholder="Cari tempat, nama baju, merk, atau catatan..."
+                style={[styles.compactSearchInput, { color: colors.text }]}
+                placeholder="Cari tempat, baju, merk, atau catatan..."
                 placeholderTextColor={colors.subtext}
                 value={search}
                 onChangeText={setSearch}
               />
               {search.length > 0 && (
                 <TouchableOpacity onPress={() => setSearch('')}>
-                  <Ionicons name="close-circle" size={18} color={colors.subtext} />
+                  <Ionicons name="close-circle" size={16} color={colors.subtext} />
                 </TouchableOpacity>
               )}
             </View>
 
-            {/* Filter Waktu Pills */}
-            <Text style={[styles.filterGroupTitle, { color: colors.subtext }]}>
-              RENTANG WAKTU
-            </Text>
+            {/* Filter Waktu - 1 Baris Scroll Kompak */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsRow}
+              contentContainerStyle={styles.compactChipRow}
             >
               {(
                 [
@@ -189,7 +195,7 @@ export default function HistoryOrderScreen() {
                   <TouchableOpacity
                     key={t.value}
                     style={[
-                      styles.filterChip,
+                      styles.compactFilterChip,
                       {
                         backgroundColor: isSelected ? colors.accent : colors.card,
                         borderColor: isSelected ? colors.accent : colors.border,
@@ -199,7 +205,7 @@ export default function HistoryOrderScreen() {
                   >
                     <Text
                       style={[
-                        styles.filterChipText,
+                        styles.compactFilterChipText,
                         {
                           color: isSelected ? '#FFFFFF' : colors.subtext,
                           fontWeight: isSelected ? '700' : '500',
@@ -211,39 +217,42 @@ export default function HistoryOrderScreen() {
                   </TouchableOpacity>
                 );
               })}
+
+              {timeFilter === 'hari_ini' && (
+                <TouchableOpacity
+                  style={[
+                    styles.compactFilterChip,
+                    { backgroundColor: colors.accentLight, borderColor: colors.accent },
+                  ]}
+                  onPress={() => setShowDatePicker(true)}
+                >
+                  <Ionicons name="calendar" size={12} color={colors.accent} />
+                  <Text
+                    style={[
+                      styles.compactFilterChipText,
+                      { color: colors.accent, fontWeight: '700' },
+                    ]}
+                  >
+                    {targetDate.toLocaleDateString('id-ID')}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </ScrollView>
 
-            {timeFilter === 'hari_ini' && (
-              <TouchableOpacity
-                style={[
-                  styles.datePickerToggle,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-                onPress={() => setShowDatePicker(true)}
-              >
-                <Ionicons name="calendar-outline" size={15} color={colors.accent} />
-                <Text style={[styles.datePickerToggleText, { color: colors.accent }]}>
-                  Pilih Tanggal: {targetDate.toLocaleDateString('id-ID')}
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {/* Filter Status Order */}
-            <Text style={[styles.filterGroupTitle, { color: colors.subtext, marginTop: 8 }]}>
-              STATUS ORDER
-            </Text>
+            {/* Filter Status & Tempat - Baris ke-2 Ramping */}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsRow}
+              contentContainerStyle={styles.compactChipRow}
             >
+              {/* Status Chips */}
               {STATUS_FILTERS.map((s) => {
                 const isSelected = statusFilter === s.value;
                 return (
                   <TouchableOpacity
                     key={s.value}
                     style={[
-                      styles.filterChip,
+                      styles.compactFilterChip,
                       {
                         backgroundColor: isSelected ? colors.accent : colors.card,
                         borderColor: isSelected ? colors.accent : colors.border,
@@ -253,12 +262,12 @@ export default function HistoryOrderScreen() {
                   >
                     <Ionicons
                       name={s.icon as any}
-                      size={13}
+                      size={12}
                       color={isSelected ? '#FFFFFF' : colors.subtext}
                     />
                     <Text
                       style={[
-                        styles.filterChipText,
+                        styles.compactFilterChipText,
                         {
                           color: isSelected ? '#FFFFFF' : colors.subtext,
                           fontWeight: isSelected ? '700' : '500',
@@ -270,107 +279,43 @@ export default function HistoryOrderScreen() {
                   </TouchableOpacity>
                 );
               })}
-            </ScrollView>
 
-            {/* Filter Tempat Laundry */}
-            {places.length > 0 && (
-              <>
-                <Text style={[styles.filterGroupTitle, { color: colors.subtext, marginTop: 8 }]}>
-                  TEMPAT LAUNDRY
-                </Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.chipsRow}
-                >
-                  <TouchableOpacity
-                    style={[
-                      styles.filterChip,
-                      {
-                        backgroundColor: selectedPlaceId === null ? '#0284C7' : colors.card,
-                        borderColor: selectedPlaceId === null ? '#0284C7' : colors.border,
-                      },
-                    ]}
-                    onPress={() => setSelectedPlaceId(null)}
-                  >
-                    <Text
+              {/* Tempat Laundry Chips */}
+              {places.length > 0 &&
+                places.map((p) => {
+                  const isSelected = selectedPlaceId === p.id;
+                  return (
+                    <TouchableOpacity
+                      key={p.id}
                       style={[
-                        styles.filterChipText,
+                        styles.compactFilterChip,
                         {
-                          color: selectedPlaceId === null ? '#FFFFFF' : colors.subtext,
-                          fontWeight: selectedPlaceId === null ? '700' : '500',
+                          backgroundColor: isSelected ? '#0284C7' : colors.card,
+                          borderColor: isSelected ? '#0284C7' : colors.border,
                         },
                       ]}
+                      onPress={() => setSelectedPlaceId(isSelected ? null : p.id)}
                     >
-                      Semua Tempat
-                    </Text>
-                  </TouchableOpacity>
-
-                  {places.map((p) => {
-                    const isSelected = selectedPlaceId === p.id;
-                    return (
-                      <TouchableOpacity
-                        key={p.id}
+                      <Ionicons
+                        name="storefront-outline"
+                        size={12}
+                        color={isSelected ? '#FFFFFF' : colors.subtext}
+                      />
+                      <Text
                         style={[
-                          styles.filterChip,
+                          styles.compactFilterChipText,
                           {
-                            backgroundColor: isSelected ? '#0284C7' : colors.card,
-                            borderColor: isSelected ? '#0284C7' : colors.border,
+                            color: isSelected ? '#FFFFFF' : colors.subtext,
+                            fontWeight: isSelected ? '700' : '500',
                           },
                         ]}
-                        onPress={() => setSelectedPlaceId(isSelected ? null : p.id)}
                       >
-                        <Ionicons
-                          name="storefront-outline"
-                          size={13}
-                          color={isSelected ? '#FFFFFF' : colors.subtext}
-                        />
-                        <Text
-                          style={[
-                            styles.filterChipText,
-                            {
-                              color: isSelected ? '#FFFFFF' : colors.subtext,
-                              fontWeight: isSelected ? '700' : '500',
-                            },
-                          ]}
-                        >
-                          {p.nama_tempat}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              </>
-            )}
-
-            {/* Banner Ringkasan Hasil Filter */}
-            <View
-              style={[
-                styles.summaryBanner,
-                {
-                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#F0F9FF',
-                  borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#BAE6FD',
-                },
-              ]}
-            >
-              <View style={styles.summaryItem}>
-                <Text style={[styles.summaryLabel, { color: colors.subtext }]}>
-                  TOTAL PENGELUARAN
-                </Text>
-                <Text style={[styles.summaryRupiah, { color: colors.accent }]}>
-                  Rp {totalSpent.toLocaleString('id-ID')}
-                </Text>
-              </View>
-              <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.summaryItem}>
-                <Text style={[styles.summaryLabel, { color: colors.subtext }]}>
-                  TOTAL ORDER
-                </Text>
-                <Text style={[styles.summaryCount, { color: colors.text }]}>
-                  {orders.length} Transaksi
-                </Text>
-              </View>
-            </View>
+                        {p.nama_tempat}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+            </ScrollView>
           </View>
         }
         ListEmptyComponent={
@@ -435,14 +380,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.xs + 2,
     borderBottomWidth: 1,
     gap: spacing.sm,
   },
   backButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -450,103 +395,54 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '800',
   },
-  headerSub: {
+  summaryPillHeader: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+  },
+  summaryPillText: {
     fontSize: 12,
+    fontWeight: '700',
   },
   listContent: {
     paddingHorizontal: spacing.md,
     paddingBottom: 40,
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
-  filterSection: {
-    paddingVertical: spacing.sm,
-    gap: 4,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    marginBottom: spacing.xs,
-  },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 10,
-    fontSize: 14,
-  },
-  filterGroupTitle: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginLeft: 2,
-    marginBottom: 3,
-  },
-  chipsRow: {
+  compactFilterSection: {
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xs,
     gap: 6,
-    paddingVertical: 2,
-    marginBottom: 4,
   },
-  filterChip: {
+  compactSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 1,
+  },
+  compactSearchInput: {
+    flex: 1,
+    paddingVertical: 8,
+    fontSize: 13,
+  },
+  compactChipRow: {
+    gap: 5,
+    paddingVertical: 2,
+  },
+  compactFilterChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: radius.lg,
     borderWidth: 1,
   },
-  filterChipText: {
-    fontSize: 12,
-  },
-  datePickerToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    alignSelf: 'flex-start',
-    marginVertical: 4,
-  },
-  datePickerToggleText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  summaryBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    padding: spacing.md,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  summaryItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  summaryLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  summaryRupiah: {
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  summaryCount: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  summaryDivider: {
-    width: 1,
-    height: 30,
-    marginHorizontal: spacing.sm,
+  compactFilterChipText: {
+    fontSize: 11,
   },
   datePickerOverlay: {
     flex: 1,

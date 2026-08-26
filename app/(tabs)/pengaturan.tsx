@@ -179,7 +179,7 @@ export default function PengaturanScreen() {
 
         <View style={styles.badgeRow}>
           <View style={[styles.versionBadge, { backgroundColor: colors.accentLight }]}>
-            <Text style={[styles.versionText, { color: colors.accent }]}>v1.5.0 (Terbaru)</Text>
+            <Text style={[styles.versionText, { color: colors.accent }]}>v1.5.1 (Terbaru)</Text>
           </View>
           <View style={[styles.versionBadge, { backgroundColor: colors.successLight }]}>
             <Text style={[styles.versionText, { color: colors.success }]}>100% Offline</Text>
@@ -251,7 +251,7 @@ export default function PengaturanScreen() {
         <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
       </TouchableOpacity>
 
-      {/* Tema Tampilan / Dark Mode Switcher */}
+      {/* Tema Tampilan / Dark Mode Switcher (Icon Minimalis Saja) */}
       <Text style={[styles.sectionHeader, { color: colors.subtext }]}>TEMA TAMPILAN (DARK MODE)</Text>
       <View
         style={[
@@ -280,20 +280,9 @@ export default function PengaturanScreen() {
               >
                 <Ionicons
                   name={opt.icon as any}
-                  size={18}
+                  size={20}
                   color={isSelected ? '#FFFFFF' : colors.subtext}
                 />
-                <Text
-                  style={[
-                    styles.themeOptionText,
-                    {
-                      color: isSelected ? '#FFFFFF' : colors.subtext,
-                      fontWeight: isSelected ? '700' : '500',
-                    },
-                  ]}
-                >
-                  {opt.label}
-                </Text>
               </TouchableOpacity>
             );
           })}
@@ -578,12 +567,12 @@ export default function PengaturanScreen() {
               Ketuk untuk melihat changelog
             </Text>
           </View>
-          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.5.0</Text>
+          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.5.1</Text>
         </TouchableOpacity>
       </View>
 
       <Text style={[styles.footerNote, { color: colors.subtext }]}>
-        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.5.0
+        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.5.1
       </Text>
 
       {/* Modal Edit Nama Pemilik */}
