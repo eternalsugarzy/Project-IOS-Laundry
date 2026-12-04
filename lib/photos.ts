@@ -8,6 +8,7 @@ import {
   deleteAsync,
 } from 'expo-file-system/legacy';
 import { Alert } from 'react-native';
+import { db } from '../db/client';
 
 const PHOTOS_DIR = documentDirectory + 'photos/';
 
@@ -56,4 +57,49 @@ export function promptAndPickPhoto(): Promise<string | null> {
       { text: 'Batal', style: 'cancel', onPress: () => resolve(null) },
     ]);
   });
+}
+
+const PHOTO_PATH_COLUMNS: ReadonlyArray<readonly [table: string, column: string]> = [
+  ['laundry_wardrobe', 'foto_uri'],
+  ['laundry_items', 'foto_uri'],
+  ['laundry_places', 'foto_uri'],
+  ['laundry_orders', 'foto_struk_uri'],
+];
+
+async function findCurrentPhotoUri(stored: string): Promise<string | null> {
+  const info = await getInfoAsync(stored);
+  if (info.exists) return stored;
+  const filename = stored.split('/').pop();
+  if (!filename) return null;
+  const candidate = PHOTOS_DIR + filename;
+  if (candidate === stored) return null;
+  const candidateInfo = await getInfoAsync(candidate);
+  return candidateInfo.exists ? candidate : null;
+}
+
+/**
+ * Perbaiki alamat foto yang tersimpan di database setelah folder data
+ * aplikasi berpindah (mis. Expo Go naik SDK dan documentDirectory berubah).
+ * Database mencatat alamat lengkap file, jadi alamat lama bisa menunjuk ke
+ * lokasi yang sudah tidak ada walaupun file fotonya ikut terbawa ke folder
+ * baru. Fungsi ini mencocokkan ulang berdasarkan nama file dan menulis
+ * alamat yang benar kembali ke database. Aman dipanggil setiap aplikasi
+ * dibuka: baris yang alamatnya masih valid tidak disentuh.
+ */
+export async function repairPhotoPaths(): Promise<void> {
+  const resolved = new Map<string, string | null>();
+  for (const [table, column] of PHOTO_PATH_COLUMNS) {
+    const rows = db.getAllSync<{ id: number; uri: string }>(
+      `SELECT id, ${column} AS uri FROM ${table} WHERE ${column} IS NOT NULL AND ${column} <> ''`
+    );
+    for (const row of rows) {
+      if (!resolved.has(row.uri)) {
+        resolved.set(row.uri, await findCurrentPhotoUri(row.uri));
+      }
+      const current = resolved.get(row.uri);
+      if (current && current !== row.uri) {
+        db.runSync(`UPDATE ${table} SET ${column} = ? WHERE id = ?`, [current, row.id]);
+      }
+    }
+  }
 }

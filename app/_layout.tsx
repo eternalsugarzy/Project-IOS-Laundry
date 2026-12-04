@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initDatabase } from '../db/schema';
 import { requestNotificationPermission } from '../lib/notifications';
+import { repairPhotoPaths } from '../lib/photos';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
 import { colors } from '../constants/theme';
 
@@ -34,7 +35,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     initDatabase();
-    requestNotificationPermission().finally(() => setReady(true));
+    Promise.allSettled([requestNotificationPermission(), repairPhotoPaths()]).finally(() =>
+      setReady(true)
+    );
   }, []);
 
   if (!ready) {
