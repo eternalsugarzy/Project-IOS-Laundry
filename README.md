@@ -1,66 +1,123 @@
-# Laundry Tracker
+<div align="center">
+  <img src="assets/images/icon.png" alt="Logo Laundry Tracker" width="180"/>
 
-Aplikasi pencatat laundry pribadi (order, pakaian, tempat laundry, riwayat, dan statistik) yang berjalan di Expo Go.
+  # 🧺 Laundry Tracker
+  **Aplikasi Pencatat Laundry Pribadi — Order, Lemari Pakaian, Tempat Laundry, Foto Struk, & Pengingat Pengambilan dalam Satu Aplikasi iOS**
 
-Stack: Expo SDK 58 · React Native 0.88 · React 19.3 · expo-router · expo-sqlite.
+  [![Expo SDK](https://img.shields.io/badge/Expo_SDK-58-000020?style=for-the-badge&logo=expo&logoColor=white)](https://expo.dev)
+  [![React Native](https://img.shields.io/badge/React_Native-0.88-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactnative.dev)
+  [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+  [![SQLite](https://img.shields.io/badge/SQLite-Offline-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org)
+  [![iOS](https://img.shields.io/badge/iOS-Expo_Go-000000?style=for-the-badge&logo=apple&logoColor=white)](https://expo.dev/go)
+</div>
 
-Jalankan dengan `npm install` lalu `npx expo start`, kemudian buka dari aplikasi Expo Go. Detail umum template Expo ada di bawah.
+<br/>
+
+*Laundry Tracker* adalah aplikasi mobile pribadi untuk mencatat seluruh aktivitas laundry: order cucian beserta status dan foto struknya, koleksi pakaian lengkap dengan foto, kategori, dan merk, hingga daftar tempat laundry langganan dengan rating dan ulasannya. Semua data tersimpan **offline di SQLite** pada perangkat, dan aplikasi mengingatkanmu tepat pada hari estimasi cucian selesai agar tidak ada lagi cucian yang terlupakan di tempat laundry.
 
 ---
 
-# Welcome to your Expo app 👋
+## ✨ Fitur Unggulan
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+### 📦 Order Laundry
+- **📝 Pencatatan Order Lengkap:** Tempat laundry, tanggal mulai, estimasi selesai, total harga, catatan, dan status order (*diproses* → *sudah diambil*).
+- **🧾 Foto Struk:** Lampirkan foto struk/bon pada setiap order sebagai bukti transaksi.
+- **🔔 Pengingat Pengambilan Otomatis:** Notifikasi terjadwal berbunyi pukul 09.00 pada hari estimasi selesai — *"🧺 Laundry Siap Diambil!"* — dan otomatis dibatalkan begitu order ditandai sudah diambil.
+- **👕 Item per Order:** Setiap order mencatat pakaian apa saja yang dicuci, terhubung ke lemari pakaian.
 
-## Get started
+### 👕 Lemari Pakaian
+- **📸 Koleksi Pakaian Bergambar:** Setiap pakaian tercatat dengan foto (kamera/galeri), nama, kategori, dan merk.
+- **🔁 Riwayat Cucian:** Sistem menghitung sudah berapa kali setiap pakaian dicuci dari seluruh riwayat order.
+- **🚨 Pencatatan Baju Hilang:** Catat pakaian yang hilang di tempat laundry agar tidak terlupa ditanyakan/diklaim.
 
-1. Install dependencies
+### 🏪 Tempat Laundry
+- **⭐ Rating, Favorit, & Ulasan:** Nilai tempat laundry langgananmu, tandai favorit, dan tulis ulasan pribadi.
+- **🕐 Jam Operasional:** Catat jam buka–tutup setiap tempat.
 
+### 🗂️ Master Data & Lainnya
+- **🏷️ Master Data Terpusat:** Kelola kategori pakaian dan daftar merk (CRUD penuh) dari satu tab.
+- **💾 Backup & Laporan:** Ekspor seluruh data sebagai **backup JSON** dan **laporan CSV**, dibagikan lewat *share sheet* bawaan iOS.
+- **🎨 Tema Gelap & Terang:** Mengikuti tampilan sistem secara otomatis.
+- **🔒 100% Offline & Privat:** Tidak ada server, tidak ada akun — seluruh data hanya ada di HP-mu.
+
+---
+
+## 🛠️ Teknologi yang Digunakan
+
+| Komponen | Spesifikasi & Library |
+| :--- | :--- |
+| **Framework** | Expo SDK 58 · React Native 0.88 · React 19.3 |
+| **Bahasa** | TypeScript 6 |
+| **Navigasi** | Expo Router (file-based routing) |
+| **Database** | expo-sqlite (SQLite lokal, mode sinkron) |
+| **Foto & File** | expo-image-picker · expo-file-system · expo-sharing |
+| **Notifikasi** | expo-notifications (pengingat terjadwal per order) |
+| **Ikon** | @expo/vector-icons (Ionicons) |
+| **Distribusi Update** | EAS Update (OTA) — branch `production`, runtime 1.6.0 |
+
+---
+
+## 🗄️ Skema Database Utama (`laundry.db`)
+
+- **`laundry_orders`**: Data induk order — tempat, tanggal mulai/selesai, harga total, status, catatan, foto struk, dan ID notifikasi pengingat.
+- **`laundry_items`**: Pakaian di dalam setiap order, terhubung ke lemari pakaian dan kategori, beserta status pengambilannya.
+- **`laundry_wardrobe`**: Lemari pakaian — nama, kategori, foto, dan merk.
+- **`laundry_places`**: Tempat laundry — alamat, jam buka/tutup, foto, rating, favorit, dan ulasan.
+- **`laundry_categories`** & **`laundry_brands`**: Master data kategori pakaian dan merk.
+- **`app_settings`**: Pengaturan aplikasi.
+
+---
+
+## 🚀 Panduan Instalasi (Development)
+
+### Persyaratan Sistem
+- Node.js & NPM
+- Aplikasi **Expo Go** di iPhone (SDK 58)
+
+### Langkah-langkah
+1. **Clone Repositori**
+   ```bash
+   git clone https://github.com/eternalsugarzy/Project-IOS-Laundry.git
+   cd Project-IOS-Laundry
+   ```
+
+2. **Instalasi Dependencies**
    ```bash
    npm install
    ```
 
-2. Start the app
-
+3. **Jalankan Aplikasi**
    ```bash
    npx expo start
    ```
+   Buka **Expo Go** di iPhone dan pindai QR Code yang muncul di terminal.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
+### 📲 Update OTA (EAS Update)
+Pengguna yang membuka proyek ini dari akun Expo pemilik tidak perlu menjalankan server lokal — update terbaru diterbitkan lewat EAS Update:
 ```bash
-npm run reset-project
+eas update --branch production --message "Deskripsi update"
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-### Other setup steps
+## 📁 Struktur Proyek
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```
+app/            Layar aplikasi (Expo Router): tab Beranda, Pakaian,
+                Master Data, Pengaturan, detail order/baju/tempat
+components/     Komponen UI & formulir (OrderForm, WardrobeForm, PlaceForm)
+db/             Lapisan database SQLite (client, schema, repository per tabel)
+lib/            Logika pendukung: foto, notifikasi, ekspor backup & laporan
+context/        ThemeContext (tema gelap/terang)
+constants/      Konstanta tema & warna
+```
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## 📜 Lisensi & Atribusi
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Proyek pribadi yang dikembangkan untuk kebutuhan pencatatan laundry sehari-hari. Seluruh kode dan desain dilindungi hak cipta pemilik repositori.
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+<div align="center">
+  Dibuat dengan ❤️ oleh Irwan Firmanto (<a href="https://github.com/eternalsugarzy">@eternalsugarzy</a>)
+</div>
