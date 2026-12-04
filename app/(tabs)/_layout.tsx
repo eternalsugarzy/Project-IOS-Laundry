@@ -58,7 +58,7 @@ export default function TabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
@@ -67,7 +67,7 @@ export default function TabLayout() {
         options={{
           title: 'Pakaian',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'shirt' : 'shirt-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'shirt' : 'shirt-outline'} size={22} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
@@ -101,7 +101,7 @@ export default function TabLayout() {
         options={{
           title: 'Master Data',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'layers' : 'layers-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'layers' : 'layers-outline'} size={22} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
@@ -110,7 +110,7 @@ export default function TabLayout() {
         options={{
           title: 'Pengaturan',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'settings' : 'settings-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'settings' : 'settings-outline'} size={22} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
