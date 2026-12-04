@@ -1,3 +1,13 @@
+# Laundry Tracker
+
+Aplikasi pencatat laundry pribadi (order, pakaian, tempat laundry, riwayat, dan statistik) yang berjalan di Expo Go.
+
+Stack: Expo SDK 58 · React Native 0.88 · React 19.3 · expo-router · expo-sqlite.
+
+Jalankan dengan `npm install` lalu `npx expo start`, kemudian buka dari aplikasi Expo Go. Detail umum template Expo ada di bawah.
+
+---
+
 # Welcome to your Expo app 👋
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
