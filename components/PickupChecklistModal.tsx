@@ -200,9 +200,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     margin: spacing.md,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 4,
+    elevation: 1,
   },
   confirmText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
 });

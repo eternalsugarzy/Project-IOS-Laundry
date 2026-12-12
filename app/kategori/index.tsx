@@ -203,9 +203,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: 14,
     shadowColor: colors.accent,
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 4,
+    elevation: 1,
   },
   addButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
   modalOverlay: {
@@ -221,9 +221,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     shadowColor: '#000',
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.05,
     shadowRadius: 10,
-    elevation: 8,
+    elevation: 1,
   },
   modalHeader: {
     flexDirection: 'row',

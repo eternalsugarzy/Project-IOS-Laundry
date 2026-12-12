@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderWidth: 1,
     shadowColor: '#000',
-    shadowOpacity: 0.03,
+    shadowOpacity: 0.05,
     shadowRadius: 5,
     elevation: 2,
     gap: spacing.sm,

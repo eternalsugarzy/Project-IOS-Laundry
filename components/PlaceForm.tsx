@@ -405,9 +405,9 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     marginTop: spacing.sm,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 4,
+    elevation: 1,
   },
   submitText: {
     color: '#FFFFFF',

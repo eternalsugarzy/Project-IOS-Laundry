@@ -1,6 +1,6 @@
 import { db } from './client';
 
-const CURRENT_VERSION = 4;
+const CURRENT_VERSION = 5;
 const SEED_CATEGORIES = ['Baju', 'Celana', 'Jaket', 'Lainnya'];
 const SEED_BRANDS = [
   'Uniqlo',
@@ -144,6 +144,44 @@ export function initDatabase(): void {
           try {
             db.runSync('INSERT OR IGNORE INTO laundry_brands (nama_merk) VALUES (?)', [r.merk.trim()]);
           } catch {}
+        }
+      }
+    } catch {}
+  }
+
+  // Migrasi Versi 5: siklus cuci di rumah + stok perlengkapan.
+  // Kolom baru ber-default aman; data lama tidak disentuh.
+  if (version < 5) {
+    try { db.execSync(`ALTER TABLE laundry_wardrobe ADD COLUMN status_cuci TEXT NOT NULL DEFAULT 'lemari';`); } catch {}
+    try { db.execSync(`ALTER TABLE laundry_wardrobe ADD COLUMN status_at TEXT;`); } catch {}
+    try { db.execSync(`ALTER TABLE laundry_wardrobe ADD COLUMN jemur_notif_ids TEXT;`); } catch {}
+    try {
+      db.execSync(`
+        CREATE TABLE IF NOT EXISTS laundry_supplies (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nama TEXT NOT NULL,
+          jenis TEXT NOT NULL DEFAULT 'deterjen',
+          jumlah REAL NOT NULL DEFAULT 1,
+          satuan TEXT NOT NULL DEFAULT 'botol',
+          ambang REAL NOT NULL DEFAULT 1,
+          updated_at TEXT NOT NULL
+        );
+      `);
+      const existingSupplies = db.getFirstSync<{ count: number }>(
+        'SELECT COUNT(*) as count FROM laundry_supplies'
+      );
+      if (!existingSupplies || existingSupplies.count === 0) {
+        const now = new Date().toISOString();
+        const seed: Array<[string, string, string]> = [
+          ['Deterjen', 'deterjen', 'botol'],
+          ['Pewangi pakaian', 'pewangi', 'botol'],
+          ['Pelembut pakaian', 'pelembut', 'botol'],
+        ];
+        for (const [nama, jenis, satuan] of seed) {
+          db.runSync(
+            'INSERT INTO laundry_supplies (nama, jenis, jumlah, satuan, ambang, updated_at) VALUES (?, ?, 1, ?, 1, ?)',
+            [nama, jenis, satuan, now]
+          );
         }
       }
     } catch {}

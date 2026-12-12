@@ -1,7 +1,7 @@
 // app/(tabs)/_layout.tsx
 import { Tabs, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { View, StyleSheet, Platform } from 'react-native';
+import { View, StyleSheet, Platform, Alert } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -56,9 +56,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: 'Hari Ini',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={typeof color === 'string' ? color : undefined} />
+            <Ionicons name={focused ? 'today' : 'today-outline'} size={22} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
@@ -81,7 +81,6 @@ export default function TabLayout() {
                 styles.addButton,
                 {
                   backgroundColor: themeColors.accent,
-                  shadowColor: themeColors.accent,
                 },
               ]}
             >
@@ -92,19 +91,24 @@ export default function TabLayout() {
         listeners={{
           tabPress: (e) => {
             e.preventDefault();
-            router.push('/order/pilih-tempat');
+            Alert.alert('Tambah', 'Mau menambahkan apa?', [
+              { text: 'Pakaian baru', onPress: () => router.push('/baju/new') },
+              { text: 'Order laundry kiloan', onPress: () => router.push('/order/pilih-tempat') },
+              { text: 'Batal', style: 'cancel' },
+            ]);
           },
         }}
       />
       <Tabs.Screen
-        name="master-data"
+        name="stok"
         options={{
-          title: 'Master Data',
+          title: 'Stok',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'layers' : 'layers-outline'} size={22} color={typeof color === 'string' ? color : undefined} />
+            <Ionicons name={focused ? 'flask' : 'flask-outline'} size={22} color={typeof color === 'string' ? color : undefined} />
           ),
         }}
       />
+      <Tabs.Screen name="master-data" options={{ href: null, title: 'Master Data' }} />
       <Tabs.Screen
         name="pengaturan"
         options={{
@@ -126,11 +130,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Platform.OS === 'ios' ? 22 : 16,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 6,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
+    elevation: 0,
   },
 });

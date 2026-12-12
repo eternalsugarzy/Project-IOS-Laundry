@@ -269,9 +269,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: 14,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 4,
+    elevation: 1,
   },
   addButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   modalSafeContainer: {

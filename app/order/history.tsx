@@ -458,9 +458,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderWidth: 1,
     shadowColor: '#000',
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.05,
     shadowRadius: 10,
-    elevation: 8,
+    elevation: 1,
   },
   datePickerHeader: {
     flexDirection: 'row',

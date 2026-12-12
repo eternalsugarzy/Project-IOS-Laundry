@@ -10,6 +10,9 @@ export interface WardrobeItem {
   foto_uri: string | null;
   merk: string | null;
   created_at: string;
+  status_cuci: string;
+  status_at: string | null;
+  jemur_notif_ids: string | null;
 }
 
 export interface WardrobeInput {

@@ -363,9 +363,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.05,
     shadowRadius: 5,
-    elevation: 3,
+    elevation: 1,
   },
   confirmText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   modalSafeContainer: {

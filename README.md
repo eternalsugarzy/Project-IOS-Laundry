@@ -19,6 +19,13 @@
 
 ## ✨ Fitur Unggulan
 
+### 🏠 Siklus Cuci di Rumah (v1.7.0)
+- **🔄 Tahap per Pakaian:** Keranjang kotor → dicuci → dijemur → kering → dilipat → lemari. Sekali tap pindah tahap dari halaman Hari Ini; tekan lama untuk pindah bebas.
+- **☀️ Pengingat Jemuran:** Saat pakaian masuk tahap dijemur, notifikasi lokal mengingatkan cek kering setelah ±3 jam dan angkat jemuran pukul 16.30.
+- **🧴 Stok Perlengkapan:** Catatan deterjen, pewangi, dan pelembut dengan pengingat beli ulang saat stok menipis.
+- **🎨 Desain Ulang Anti-Slop:** Kanvas kertas hangat, satu warna aksen, hairline separator, hierarki tipografi tenang (prinsip Things 3 & ClosetLog), dark mode yang dirancang, tanpa gradasi dan tanpa emoji sebagai ikon.
+- **📥 Impor Backup JSON:** Pulihkan/gabungkan data dari file backup lewat tempel teks di Pengaturan. Mode laundry kiloan tetap ada sebagai menu sekunder.
+
 ### 📦 Order Laundry
 - **📝 Pencatatan Order Lengkap:** Tempat laundry, tanggal mulai, estimasi selesai, total harga, catatan, dan status order (*diproses* → *sudah diambil*).
 - **🧾 Foto Struk:** Lampirkan foto struk/bon pada setiap order sebagai bukti transaksi.

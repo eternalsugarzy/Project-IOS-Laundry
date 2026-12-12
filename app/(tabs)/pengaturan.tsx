@@ -24,7 +24,7 @@ import {
 } from '../../db/orders';
 import { getMostWashedClothes, getAllLostItems, WashedClothStat } from '../../db/items';
 import { getOwnerName, setOwnerName } from '../../db/settings';
-import { exportAndShareJSON, exportAndShareCSV } from '../../lib/export';
+import { exportAndShareJSON, exportAndShareCSV, importBackupJSON } from '../../lib/export';
 import { sendTestNotification } from '../../lib/notifications';
 
 interface AppStats {
@@ -50,6 +50,23 @@ export default function PengaturanScreen() {
   const [topWashed, setTopWashed] = useState<WashedClothStat[]>([]);
   const [topPlaces, setTopPlaces] = useState<PlaceSpendingStat[]>([]);
   const [isExporting, setIsExporting] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importText, setImportText] = useState('');
+
+  function handleImport() {
+    try {
+      const result = importBackupJSON(importText);
+      setShowImportModal(false);
+      setImportText('');
+      Alert.alert(
+        'Impor selesai',
+        `${result.pakaian} pakaian, ${result.order} order, dan ${result.stok} stok ditambahkan. Foto dari perangkat asal tidak ikut berpindah.`
+      );
+      loadData();
+    } catch (e) {
+      Alert.alert('Impor gagal', e instanceof Error ? e.message : 'Isi JSON tidak valid.');
+    }
+  }
 
   const loadData = useCallback(() => {
     try {
@@ -360,7 +377,7 @@ export default function PengaturanScreen() {
       >
         {/* Pakaian Paling Sering Dicuci */}
         <Text style={[styles.insightSubHeader, { color: colors.text }]}>
-          👕 Pakaian Paling Sering Dicuci
+          Pakaian paling sering dicuci
         </Text>
         {topWashed.length > 0 ? (
           <View style={styles.insightList}>
@@ -494,6 +511,27 @@ export default function PengaturanScreen() {
           <Ionicons name="share-outline" size={18} color={colors.accent} />
         </TouchableOpacity>
 
+        <View style={[styles.exportDivider, { backgroundColor: colors.border }]} />
+
+        <TouchableOpacity
+          style={styles.exportButton}
+          onPress={() => setShowImportModal(true)}
+          activeOpacity={0.8}
+        >
+          <View style={[styles.exportIconBadge, { backgroundColor: colors.warningLight }]}>
+            <Ionicons name="cloud-upload-outline" size={20} color={colors.warning} />
+          </View>
+          <View style={styles.exportBtnInfo}>
+            <Text style={[styles.exportBtnTitle, { color: colors.text }]}>
+              Impor Backup JSON
+            </Text>
+            <Text style={[styles.exportBtnSub, { color: colors.subtext }]}>
+              Tempel isi file backup; data digabung, tidak menghapus yang ada
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
+        </TouchableOpacity>
+
         {isExporting && (
           <View
             style={[
@@ -522,6 +560,21 @@ export default function PengaturanScreen() {
           },
         ]}
       >
+        <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/master-data')}>
+          <View style={[styles.menuIconBadge, { backgroundColor: colors.accentLight }]}>
+            <Ionicons name="layers-outline" size={20} color={colors.accent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.menuText, { color: colors.text }]}>Master Data</Text>
+            <Text style={{ fontSize: 11, color: colors.subtext }}>
+              Kategori, merk, dan tempat laundry
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
+        </TouchableOpacity>
+
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
         <TouchableOpacity style={styles.menuItem} onPress={handleTestNotification}>
           <View style={[styles.menuIconBadge, { backgroundColor: colors.dangerLight }]}>
             <Ionicons name="notifications-outline" size={20} color={colors.danger} />
@@ -572,7 +625,7 @@ export default function PengaturanScreen() {
       </View>
 
       <Text style={[styles.footerNote, { color: colors.subtext }]}>
-        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.6.0 (SDK 57)
+        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.7.0 (SDK 58)
       </Text>
 
       {/* Modal Edit Nama Pemilik */}
@@ -641,6 +694,72 @@ export default function PengaturanScreen() {
           </View>
         </View>
       </Modal>
+      {/* Modal Impor Backup JSON */}
+      <Modal
+        visible={showImportModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowImportModal(false)}
+      >
+        <View
+          style={[
+            styles.editModalContainer,
+            {
+              backgroundColor: colors.card,
+              paddingTop: Platform.OS === 'ios' ? 16 : safeTopPadding,
+              paddingBottom: safeBottomPadding,
+            },
+          ]}
+        >
+          <View style={[styles.editModalHeader, { borderBottomColor: colors.border }]}>
+            <View>
+              <Text style={[styles.editModalTitle, { color: colors.text }]}>
+                Impor Backup JSON
+              </Text>
+              <Text style={[styles.editModalSub, { color: colors.subtext }]}>
+                Buka file backup, salin seluruh isinya, tempel di sini
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setShowImportModal(false)}
+              style={[styles.editModalClose, { backgroundColor: colors.background }]}
+            >
+              <Ionicons name="close" size={22} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={{ padding: spacing.md, gap: spacing.md, flex: 1 }}>
+            <TextInput
+              style={[
+                styles.editModalInput,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                  color: colors.text,
+                  flex: 1,
+                  textAlignVertical: 'top',
+                  fontSize: 13,
+                },
+              ]}
+              value={importText}
+              onChangeText={setImportText}
+              placeholder='{"app": "Laundry Tracker", ...}'
+              placeholderTextColor={colors.subtext}
+              multiline
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <TouchableOpacity
+              style={[styles.editModalSaveBtn, { backgroundColor: colors.accent }]}
+              onPress={handleImport}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="cloud-upload-outline" size={20} color="#FFFFFF" />
+              <Text style={styles.editModalSaveText}>Impor Data</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -660,7 +779,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     borderWidth: 1,
     shadowColor: '#000',
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.05,
     shadowRadius: 6,
     elevation: 2,
   },
@@ -672,9 +791,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.xs,
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 4,
+    elevation: 1,
   },
   appName: {
     fontSize: 20,
@@ -758,7 +877,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: spacing.md,
     shadowColor: '#000',
-    shadowOpacity: 0.03,
+    shadowOpacity: 0.05,
     shadowRadius: 5,
     elevation: 2,
   },
@@ -788,7 +907,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: spacing.md,
     shadowColor: '#000',
-    shadowOpacity: 0.03,
+    shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 1,
   },
@@ -1018,9 +1137,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginTop: spacing.xs,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 4,
+    elevation: 1,
   },
   editModalSaveText: {
     color: '#FFFFFF',
