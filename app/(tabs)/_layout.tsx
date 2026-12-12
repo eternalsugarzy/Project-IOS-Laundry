@@ -1,5 +1,5 @@
-// app/(tabs)/_layout.tsx — v1.8: tab bar datar minimalis, 4 tab saja.
-// Tombol tambah melayang di tengah dihapus; aksi tambah ada di header Cucian.
+// app/(tabs)/_layout.tsx — v1.9: tab bar datar minimalis, 3 tab saja.
+// Lemari adalah halaman utama; tambah pakaian lewat FAB bulat di Lemari.
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Platform, StyleSheet } from 'react-native';
@@ -32,11 +32,11 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Cucian',
+          title: 'Lemari',
           headerShown: false,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
-              name={focused ? 'basket' : 'basket-outline'}
+              name={focused ? 'archive' : 'archive-outline'}
               size={23}
               color={typeof color === 'string' ? color : undefined}
             />
@@ -50,19 +50,6 @@ export default function TabLayout() {
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'shirt' : 'shirt-outline'}
-              size={23}
-              color={typeof color === 'string' ? color : undefined}
-            />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="stok"
-        options={{
-          title: 'Stok',
-          tabBarIcon: ({ color, focused }) => (
-            <Ionicons
-              name={focused ? 'flask' : 'flask-outline'}
               size={23}
               color={typeof color === 'string' ? color : undefined}
             />

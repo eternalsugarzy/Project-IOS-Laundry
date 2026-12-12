@@ -1,4 +1,7 @@
-// db/home.ts — siklus cuci di rumah & stok perlengkapan.
+// db/home.ts — siklus cuci di rumah.
+// Konsep (v1.9): keadaan normal pakaian adalah DI LEMARI. Tahap cuci
+// (kotor → dicuci → dijemur → kering → dilipat) adalah pengecualian
+// sementara sampai pakaian kembali ke lemari.
 import { db } from './client';
 import { WardrobeItem } from './wardrobe';
 
@@ -12,6 +15,52 @@ export const WASH_STAGES: Array<{ key: WashStage; label: string; hint: string }>
   { key: 'dilipat', label: 'Sudah dilipat', hint: 'Tinggal masuk lemari' },
   { key: 'lemari', label: 'Di lemari', hint: 'Bersih dan siap dipakai' },
 ];
+
+/**
+ * Urutan TAB di layar utama: Lemari (halaman utama) lebih dulu, baru
+ * tahap siklus cuci mengikuti alurnya. Beda dari WASH_STAGES yang urut
+ * siklus untuk logika nextStage.
+ */
+export const STAGE_TABS: WashStage[] = [
+  'lemari', 'kotor', 'dicuci', 'dijemur', 'kering', 'dilipat',
+];
+
+export const STAGE_TAB_LABEL: Record<WashStage, string> = {
+  lemari: 'Lemari',
+  kotor: 'Kotor',
+  dicuci: 'Dicuci',
+  dijemur: 'Dijemur',
+  kering: 'Kering',
+  dilipat: 'Dilipat',
+};
+
+/** Satu kalimat penjelasan per tahap untuk empty state. */
+export const STAGE_EMPTY: Record<WashStage, { title: string; body: string }> = {
+  lemari: {
+    title: 'Lemari masih kosong',
+    body: 'Pakaian bersihmu tinggal di sini. Tambahkan pakaian pertamamu.',
+  },
+  kotor: {
+    title: 'Keranjang kotor kosong',
+    body: 'Pakaian yang selesai dipakai pindahkan ke sini, menunggu dicuci.',
+  },
+  dicuci: {
+    title: 'Tidak ada yang sedang dicuci',
+    body: 'Pakaian dari keranjang kotor yang mulai dicuci pindahkan ke sini.',
+  },
+  dijemur: {
+    title: 'Tidak ada jemuran',
+    body: 'Pakaian yang dijemur muncul di sini, lengkap dengan pengingat cek kering.',
+  },
+  kering: {
+    title: 'Belum ada yang kering',
+    body: 'Jemuran yang sudah kering pindahkan ke sini sebelum dilipat.',
+  },
+  dilipat: {
+    title: 'Tidak ada lipatan menunggu',
+    body: 'Pakaian kering yang sudah dilipat pindahkan ke sini, tinggal masuk lemari.',
+  },
+};
 
 export function nextStage(stage: WashStage): WashStage | null {
   const i = WASH_STAGES.findIndex((s) => s.key === stage);

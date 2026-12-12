@@ -19,10 +19,16 @@
 
 ## ✨ Fitur Unggulan
 
+### 🗄️ Lemari Jadi Halaman Utama (v1.9.0)
+- **🏠 Lemari Dulu:** Halaman utama adalah **Lemari** — keadaan normal pakaian. Tab tahap berurutan Lemari → Kotor → Dicuci → Dijemur → Kering → Dilipat dalam grid 3×2 yang rapi dan semua terlihat, masing-masing dengan jumlah pakaian.
+- **➕ FAB Bulat Minimalis:** Tombol tambah berbentuk lingkaran kecil di pojok kanan bawah, tidak menghalangi isi layar.
+- **📸 Form Pakaian Baru:** Foto besar di atas, field minimalis satu kolom, tombol simpan besar menempel di bawah dan selalu terlihat.
+- **🧹 Lebih Rapi & Halus:** Tab Stok dihapus (fokus ke pakaian), elemen terpotong/tertumpuk diperbaiki, transisi antar tab dan bilah batch beranimasi halus.
+
 ### 🧺 Tab Tahap & Pindah Batch (v1.8.0)
 - **🗂️ Tab Tahap Terpisah:** Kotor, Dicuci, Dijemur, Kering, Dilipat, Lemari — strip tab yang bisa digeser, tiap tab hanya menampilkan pakaian di tahap itu lengkap dengan jumlahnya.
 - **☑️ Pindah Batch Massal:** Tekan lama pakaian atau tombol **Pilih**, tandai banyak pakaian sekaligus (termasuk "pilih semua di tab ini", pilihan bertahan lintas tab), lalu pindahkan bersama ke tahap mana pun dalam satu aksi. Pengingat jemuran tetap akurat per pakaian.
-- **🎨 Tampilan Baru:** Grid foto pakaian besar, tipografi editorial tegas, tab bar datar 4 tab (Cucian, Pakaian, Stok, Pengaturan), palet putih bersih + aksen biru sabun.
+- **🎨 Tampilan Baru:** Grid foto pakaian besar, tipografi editorial tegas, tab bar datar (sejak v1.9: Lemari, Pakaian, Pengaturan), palet putih bersih + aksen biru sabun.
 - **📜 Changelog di Aplikasi:** Pengaturan → Versi Aplikasi menampilkan riwayat versi dan isi update terakhir.
 
 ### 🏠 Siklus Cuci di Rumah (v1.7.0)

@@ -1,7 +1,7 @@
 // constants/changelog.ts — riwayat versi yang ditampilkan di dalam aplikasi.
 // Label versi produk naik tiap rilis fitur; appVersion native tetap 1.6.0
 // agar update OTA (runtimeVersion policy appVersion) sampai ke build terpasang.
-export const APP_VERSION_LABEL = 'v1.8.0';
+export const APP_VERSION_LABEL = 'v1.9.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.9.0',
+    date: '12 Desember 2026',
+    title: 'Lemari jadi halaman utama',
+    changes: [
+      'Halaman utama kini Lemari — keadaan normal pakaian. Tab tahap berurutan Lemari, Kotor, Dicuci, Dijemur, Kering, Dilipat dalam grid rapi yang semua terlihat.',
+      'Tab Stok dihapus; aplikasi fokus ke pakaian dan siklus cucinya.',
+      'Tombol tambah bulat minimalis di pojok, tidak menghalangi isi layar.',
+      'Form tambah pakaian baru: foto besar di atas, field minimalis, tombol simpan selalu terlihat di bawah.',
+      'Perbaikan elemen terpotong/tertumpuk dan transisi antar tab yang lebih halus.',
+    ],
+  },
   {
     version: 'v1.8.0',
     date: '12 Desember 2026',

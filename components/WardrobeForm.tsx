@@ -1,16 +1,14 @@
-// components/WardrobeForm.tsx
+// components/WardrobeForm.tsx — form pakaian (v1.9).
+// Foto besar di atas sebagai fokus, field minimalis satu kolom,
+// tombol simpan besar menempel di bawah agar selalu terlihat.
 import { useState } from 'react';
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  Image,
-  StyleSheet,
-  ScrollView,
-  Alert,
+  View, Text, TextInput, Pressable, StyleSheet, ScrollView, Alert,
+  KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { radius, spacing } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import { Category, getAllCategories } from '../db/categories';
@@ -28,7 +26,8 @@ export function WardrobeForm({
   onSubmit: (input: WardrobeInput) => void;
   submitLabel: string;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [categories, setCategories] = useState<Category[]>(() => getAllCategories());
   const [nama, setNama] = useState(initial?.nama_baju ?? '');
   const [merk, setMerk] = useState<string | null>(initial?.merk ?? null);
@@ -36,16 +35,17 @@ export function WardrobeForm({
     initial?.category_id ?? categories[0]?.id ?? null
   );
   const [fotoUri, setFotoUri] = useState<string | null>(initial?.foto_uri ?? null);
+  const [namaFocus, setNamaFocus] = useState(false);
+
+  const canSave = nama.trim().length > 0 && categoryId != null;
 
   async function handlePickPhoto() {
     const uri = await promptAndPickPhoto();
-    if (uri) {
-      setFotoUri(uri);
-    }
+    if (uri) setFotoUri(uri);
   }
 
   function handleRemovePhoto() {
-    Alert.alert('Hapus Foto', 'Hapus foto dari baju ini?', [
+    Alert.alert('Hapus Foto', 'Hapus foto dari pakaian ini?', [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',
@@ -61,18 +61,16 @@ export function WardrobeForm({
   }
 
   function handleSubmit() {
-    const trimmedNama = nama.trim();
-    if (!trimmedNama) {
-      Alert.alert('Perhatian', 'Nama baju tidak boleh kosong.');
+    if (!nama.trim()) {
+      Alert.alert('Perhatian', 'Nama pakaian tidak boleh kosong.');
       return;
     }
     if (!categoryId) {
       Alert.alert('Perhatian', 'Pilih kategori pakaian terlebih dahulu.');
       return;
     }
-
     onSubmit({
-      nama_baju: trimmedNama,
+      nama_baju: nama.trim(),
       merk: merk ? merk.trim() : null,
       category_id: categoryId,
       foto_uri: fotoUri,
@@ -80,235 +78,188 @@ export function WardrobeForm({
   }
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+    <KeyboardAvoidingView
+      style={[styles.flex, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* Input Nama Baju */}
-      <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.text }]}>Nama Pakaian</Text>
-        <TextInput
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.card,
-              borderColor: colors.border,
-              color: colors.text,
-            },
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Foto besar: ketuk untuk ambil/ganti */}
+        <Pressable
+          onPress={handlePickPhoto}
+          style={({ pressed }) => [
+            styles.photoHero,
+            { backgroundColor: colors.surfaceMuted, opacity: pressed ? 0.85 : 1 },
           ]}
-          value={nama}
-          onChangeText={setNama}
-          placeholder="Contoh: Kemeja Formal Putih, Kaos Oversize"
-          placeholderTextColor={colors.subtext}
-        />
-      </View>
-
-      {/* Picker Kategori */}
-      <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.text }]}>Kategori Pakaian</Text>
-        <CategoryPicker
-          categories={categories}
-          selectedId={categoryId}
-          onChange={setCategoryId}
-          onCategoryCreated={(c) => {
-            setCategories((prev) => [...prev, c]);
-            setCategoryId(c.id);
-          }}
-        />
-      </View>
-
-      {/* Picker Merk Pakaian dari Master Data */}
-      <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.text }]}>Merk / Brand</Text>
-        <BrandPicker
-          selectedBrand={merk}
-          onChange={setMerk}
-        />
-      </View>
-
-      {/* Upload Foto Baju */}
-      <View style={styles.section}>
-        <Text style={[styles.label, { color: colors.text }]}>Foto Pakaian (Opsional)</Text>
-        {fotoUri ? (
-          <View
-            style={[
-              styles.photoContainer,
-              {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <Image source={{ uri: fotoUri }} style={styles.photoPreview} />
-            <View style={styles.photoActions}>
-              <TouchableOpacity
-                style={[
-                  styles.photoActionBtn,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                  },
-                ]}
-                onPress={handlePickPhoto}
-              >
-                <Ionicons name="camera" size={16} color={colors.accent} />
-                <Text style={[styles.photoActionText, { color: colors.accent }]}>Ganti Foto</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.photoActionBtn,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.danger,
-                  },
-                ]}
+        >
+          {fotoUri ? (
+            <Image source={{ uri: fotoUri }} style={styles.photo} contentFit="cover" />
+          ) : (
+            <View style={styles.photoEmpty}>
+              <View style={[styles.cameraCircle, { backgroundColor: colors.accentLight }]}>
+                <Ionicons name="camera-outline" size={28} color={colors.accent} />
+              </View>
+              <Text style={[styles.photoTitle, { color: colors.text }]}>
+                Tambah foto pakaian
+              </Text>
+              <Text style={[styles.photoSub, { color: colors.subtext }]}>
+                Opsional — membantu mengenali pakaianmu
+              </Text>
+            </View>
+          )}
+          {fotoUri && (
+            <>
+              <View style={styles.photoHint}>
+                <Ionicons name="camera" size={13} color="#FFFFFF" />
+                <Text style={styles.photoHintText}>Ketuk untuk ganti</Text>
+              </View>
+              <Pressable
                 onPress={handleRemovePhoto}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.photoRemove,
+                  { opacity: pressed ? 0.7 : 1 },
+                ]}
               >
-                <Ionicons name="trash" size={16} color={colors.danger} />
-                <Text style={[styles.photoActionText, { color: colors.danger }]}>Hapus</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ) : (
-          <TouchableOpacity
+                <Ionicons name="trash-outline" size={17} color="#FFFFFF" />
+              </Pressable>
+            </>
+          )}
+        </Pressable>
+
+        {/* Nama */}
+        <View style={styles.section}>
+          <Text style={[styles.label, { color: colors.subtext }]}>NAMA PAKAIAN</Text>
+          <TextInput
             style={[
-              styles.photoPlaceholder,
+              styles.input,
               {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
+                backgroundColor: colors.surfaceMuted,
+                borderColor: namaFocus ? colors.accent : 'transparent',
+                color: colors.text,
               },
             ]}
-            onPress={handlePickPhoto}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.cameraIconCircle, { backgroundColor: colors.accentLight }]}>
-              <Ionicons name="camera-outline" size={26} color={colors.accent} />
-            </View>
-            <Text style={[styles.photoTitle, { color: colors.text }]}>Ambil / Pilih Foto Baju</Text>
-            <Text style={[styles.photoSubtitle, { color: colors.subtext }]}>
-              Membantu mengidentifikasi baju saat pengambilan
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
+            value={nama}
+            onChangeText={setNama}
+            onFocus={() => setNamaFocus(true)}
+            onBlur={() => setNamaFocus(false)}
+            placeholder="Contoh: Kaos hitam polos"
+            placeholderTextColor={colors.subtext}
+            returnKeyType="done"
+          />
+        </View>
 
-      {/* Tombol Simpan */}
-      <TouchableOpacity
+        {/* Kategori */}
+        <View style={styles.section}>
+          <Text style={[styles.label, { color: colors.subtext }]}>KATEGORI</Text>
+          <CategoryPicker
+            categories={categories}
+            selectedId={categoryId}
+            onChange={setCategoryId}
+            onCategoryCreated={(c) => {
+              setCategories((prev) => [...prev, c]);
+              setCategoryId(c.id);
+            }}
+          />
+        </View>
+
+        {/* Merk */}
+        <View style={styles.section}>
+          <Text style={[styles.label, { color: colors.subtext }]}>MERK (OPSIONAL)</Text>
+          <BrandPicker selectedBrand={merk} onChange={setMerk} />
+        </View>
+      </ScrollView>
+
+      {/* Simpan: menempel di bawah, selalu terlihat */}
+      <View
         style={[
-          styles.submitButton,
+          styles.saveBar,
           {
-            backgroundColor: colors.accent,
-            shadowColor: colors.accent,
+            backgroundColor: colors.background,
+            borderTopColor: colors.border,
+            paddingBottom: insets.bottom + spacing.sm,
           },
         ]}
-        onPress={handleSubmit}
-        activeOpacity={0.8}
       >
-        <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
-        <Text style={styles.submitText}>{submitLabel}</Text>
-      </TouchableOpacity>
-    </ScrollView>
+        <Pressable
+          onPress={handleSubmit}
+          style={({ pressed }) => [
+            styles.saveBtn,
+            {
+              backgroundColor: canSave ? colors.accent : colors.surfaceMuted,
+              opacity: pressed ? 0.85 : 1,
+              transform: [{ scale: pressed ? 0.99 : 1 }],
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.saveText,
+              { color: canSave ? colors.onAccent : colors.subtext },
+            ]}
+            numberOfLines={1}
+          >
+            {submitLabel}
+          </Text>
+        </Pressable>
+        {!canSave && (
+          <Text style={[styles.saveHint, { color: colors.subtext }]}>
+            Isi nama pakaian dulu untuk menyimpan.
+          </Text>
+        )}
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  flex: { flex: 1 },
+  content: { padding: spacing.md, gap: spacing.lg, paddingBottom: spacing.xl },
+  photoHero: {
+    width: '100%', aspectRatio: 1.15, borderRadius: radius.xl, overflow: 'hidden',
   },
-  content: {
-    padding: spacing.md,
-    gap: spacing.md,
-    paddingBottom: spacing.xl * 2,
+  photo: { width: '100%', height: '100%' },
+  photoEmpty: {
+    flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6,
+    paddingHorizontal: spacing.lg,
   },
-  section: {
-    gap: spacing.xs,
+  cameraCircle: {
+    width: 56, height: 56, borderRadius: 28,
+    alignItems: 'center', justifyContent: 'center', marginBottom: 4,
   },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginLeft: 2,
+  photoTitle: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  photoSub: { fontSize: 13, textAlign: 'center', lineHeight: 18 },
+  photoHint: {
+    position: 'absolute', left: 10, bottom: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 10, paddingVertical: 5,
+    borderRadius: 999,
   },
+  photoHintText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  photoRemove: {
+    position: 'absolute', top: 10, right: 10,
+    width: 36, height: 36, borderRadius: 18,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  section: { gap: spacing.sm },
+  label: { fontSize: 11.5, fontWeight: '800', letterSpacing: 1.2 },
   input: {
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    fontSize: 15,
-    borderWidth: 1,
+    height: 54, borderRadius: radius.md, borderWidth: 1.5,
+    paddingHorizontal: spacing.md, fontSize: 16,
   },
-  photoContainer: {
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    borderWidth: 1,
-    alignItems: 'center',
+  saveBar: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: 6,
   },
-  photoPreview: {
-    width: '100%',
-    height: 220,
-    borderRadius: radius.sm,
-    backgroundColor: '#94A3B8',
+  saveBtn: {
+    height: 54, borderRadius: 999,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md,
   },
-  photoActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-    width: '100%',
-  },
-  photoActionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-  },
-  photoActionText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  photoPlaceholder: {
-    height: 150,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.md,
-  },
-  cameraIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  photoTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  photoSubtitle: {
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  submitButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.md,
-    paddingVertical: 15,
-    marginTop: spacing.sm,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  submitText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 16,
-  },
+  saveText: { fontSize: 16, fontWeight: '800' },
+  saveHint: { fontSize: 12.5, textAlign: 'center' },
 });
