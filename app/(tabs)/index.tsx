@@ -23,6 +23,7 @@ import {
 import { WardrobeItem } from '../../db/wardrobe';
 import { queryOrders, Order } from '../../db/orders';
 import { scheduleJemuran, cancelJemuran } from '../../lib/notifications';
+import { Fab } from '../../components/Fab';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -424,23 +425,7 @@ export default function LemariScreen() {
       </Animated.View>
 
       {/* FAB bulat minimalis: tambah pakaian / order */}
-      {!selecting && (
-        <Pressable
-          onPress={addMenu}
-          accessibilityLabel="Tambah"
-          style={({ pressed }) => [
-            styles.fab,
-            {
-              backgroundColor: colors.accent,
-              bottom: insets.bottom + 96,
-              opacity: pressed ? 0.85 : 1,
-              transform: [{ scale: pressed ? 0.94 : 1 }],
-            },
-          ]}
-        >
-          <Ionicons name="add" size={26} color={colors.onAccent} />
-        </Pressable>
-      )}
+      {!selecting && <Fab onPress={addMenu} accessibilityLabel="Tambah" bottomOffset={96} />}
 
       {/* Bilah aksi batch: meluncur naik saat mode Pilih */}
       <Animated.View
@@ -575,13 +560,6 @@ const styles = StyleSheet.create({
   kiloanTextWrap: { flex: 1, minWidth: 0 },
   kiloanText: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   kiloanMeta: { fontSize: 12.5, marginTop: 2 },
-  fab: {
-    position: 'absolute', right: spacing.md,
-    width: 52, height: 52, borderRadius: 26,
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18, shadowRadius: 8, elevation: 4,
-  },
   actionBar: {
     position: 'absolute', left: 0, right: 0, bottom: 0,
     borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm,

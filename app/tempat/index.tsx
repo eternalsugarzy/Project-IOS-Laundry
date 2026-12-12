@@ -7,6 +7,7 @@ import { colors, spacing, radius } from '../../constants/theme';
 import { getAllPlaces, deletePlace, Place } from '../../db/places';
 import { deletePhoto } from '../../lib/photos';
 import { EmptyState } from '../../components/EmptyState';
+import { Fab } from '../../components/Fab';
 
 export default function TempatScreen() {
   const [places, setPlaces] = useState<Place[]>([]);
@@ -57,17 +58,14 @@ export default function TempatScreen() {
           </TouchableOpacity>
         )}
       />
-      <TouchableOpacity style={styles.addButton} onPress={() => router.push('/tempat/new')}>
-        <Ionicons name="add" size={20} color="#FFFFFF" />
-        <Text style={styles.addButtonText}>Tambah Tempat</Text>
-      </TouchableOpacity>
+      <Fab onPress={() => router.push('/tempat/new')} accessibilityLabel="Tambah tempat" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: spacing.md },
-  list: { gap: spacing.sm },
+  list: { gap: spacing.sm, paddingBottom: 88 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -79,15 +77,4 @@ const styles = StyleSheet.create({
   nama: { fontSize: 15, fontWeight: '600', color: colors.text },
   alamat: { fontSize: 12, color: colors.subtext, marginTop: 2 },
   actionBtn: { paddingHorizontal: spacing.sm },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.accent,
-    borderRadius: radius.md,
-    paddingVertical: spacing.md,
-    marginTop: spacing.md,
-  },
-  addButtonText: { color: '#FFFFFF', fontWeight: '600' },
 });

@@ -18,6 +18,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { getAllPlaces, searchPlaces, createPlace, Place } from '../../db/places';
 import { PlaceForm } from '../../components/PlaceForm';
 import { EmptyState } from '../../components/EmptyState';
+import { Fab } from '../../components/Fab';
 
 export default function PilihTempatScreen() {
   const { colors, isDark } = useTheme();
@@ -137,20 +138,7 @@ export default function PilihTempatScreen() {
         )}
       />
 
-      <TouchableOpacity
-        style={[
-          styles.addButton,
-          {
-            backgroundColor: colors.accent,
-            shadowColor: colors.accent,
-          },
-        ]}
-        onPress={() => setShowAdd(true)}
-        activeOpacity={0.85}
-      >
-        <Ionicons name="add" size={20} color="#FFFFFF" />
-        <Text style={styles.addButtonText}>Tambah Tempat Baru</Text>
-      </TouchableOpacity>
+      <Fab onPress={() => setShowAdd(true)} accessibilityLabel="Tambah tempat baru" />
 
       {/* Consistent Modal Tambah Tempat dengan PageSheet & Safe Insets */}
       <Modal
@@ -257,23 +245,6 @@ const styles = StyleSheet.create({
   },
   nama: { fontSize: 15, fontWeight: '700' },
   alamat: { fontSize: 12, marginTop: 2 },
-  addButton: {
-    position: 'absolute',
-    bottom: spacing.lg,
-    left: spacing.md,
-    right: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.md,
-    paddingVertical: 14,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  addButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   modalSafeContainer: {
     flex: 1,
   },

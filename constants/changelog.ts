@@ -1,7 +1,7 @@
 // constants/changelog.ts — riwayat versi yang ditampilkan di dalam aplikasi.
 // Label versi produk naik tiap rilis fitur; appVersion native tetap 1.6.0
 // agar update OTA (runtimeVersion policy appVersion) sampai ke build terpasang.
-export const APP_VERSION_LABEL = 'v1.9.0';
+export const APP_VERSION_LABEL = 'v1.9.1';
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.9.1',
+    date: '12 Desember 2026',
+    title: 'Tombol tambah bulat di semua layar',
+    changes: [
+      'Tombol biru besar "Tambah Baju Baru" di tab Pakaian diganti tombol bulat kecil di pojok kanan bawah, sama seperti di Lemari — daftar pakaian tidak lagi tertutupi.',
+      'Tombol tambah besar sejenis di layar Kategori, Tempat, dan Pilih Tempat disamakan jadi tombol bulat minimalis yang sama.',
+    ],
+  },
   {
     version: 'v1.9.0',
     date: '12 Desember 2026',

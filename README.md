@@ -19,6 +19,9 @@
 
 ## ✨ Fitur Unggulan
 
+### 🔘 Tombol Tambah Bulat di Semua Layar (v1.9.1)
+- **➕ FAB Seragam:** Tombol tambah besar yang melayang menutupi daftar (tab Pakaian, Kategori, Tempat, Pilih Tempat) diganti tombol bulat minimalis 52px di pojok kanan bawah yang sama di seluruh aplikasi, dengan padding bawah daftar agar item terakhir tidak tertutup.
+
 ### 🗄️ Lemari Jadi Halaman Utama (v1.9.0)
 - **🏠 Lemari Dulu:** Halaman utama adalah **Lemari** — keadaan normal pakaian. Tab tahap berurutan Lemari → Kotor → Dicuci → Dijemur → Kering → Dilipat dalam grid 3×2 yang rapi dan semua terlihat, masing-masing dengan jumlah pakaian.
 - **➕ FAB Bulat Minimalis:** Tombol tambah berbentuk lingkaran kecil di pojok kanan bawah, tidak menghalangi isi layar.

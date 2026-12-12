@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, radius } from '../../constants/theme';
 import { getAllCategories, createCategory, updateCategory, deleteCategory, Category } from '../../db/categories';
 import { EmptyState } from '../../components/EmptyState';
+import { Fab } from '../../components/Fab';
 
 export default function KategoriScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -111,10 +112,7 @@ export default function KategoriScreen() {
         )}
       />
 
-      <TouchableOpacity style={styles.addButton} onPress={handleOpenAdd}>
-        <Ionicons name="add" size={20} color="#FFFFFF" />
-        <Text style={styles.addButtonText}>Tambah Kategori</Text>
-      </TouchableOpacity>
+      <Fab onPress={handleOpenAdd} accessibilityLabel="Tambah kategori" />
 
       <Modal
         visible={modalVisible}
@@ -190,24 +188,6 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
   actions: { flexDirection: 'row', gap: spacing.xs },
   actionBtn: { padding: 8 },
-  addButton: {
-    position: 'absolute',
-    bottom: spacing.lg,
-    left: spacing.md,
-    right: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.accent,
-    borderRadius: radius.md,
-    paddingVertical: 14,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 1,
-  },
-  addButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',

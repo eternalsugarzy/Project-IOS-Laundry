@@ -19,6 +19,7 @@ import { getAllCategories, Category } from '../../db/categories';
 import { getAllBrands, Brand } from '../../db/brands';
 import { deletePhoto } from '../../lib/photos';
 import { EmptyState } from '../../components/EmptyState';
+import { Fab } from '../../components/Fab';
 
 export default function KelolaPakaianScreen() {
   const { colors, isDark } = useTheme();
@@ -322,21 +323,8 @@ export default function KelolaPakaianScreen() {
         )}
       />
 
-      {/* Floating Add Button */}
-      <TouchableOpacity
-        style={[
-          styles.addButton,
-          {
-            backgroundColor: colors.accent,
-            shadowColor: colors.accent,
-          },
-        ]}
-        onPress={() => router.push('/baju/new')}
-        activeOpacity={0.85}
-      >
-        <Ionicons name="add" size={22} color="#FFFFFF" />
-        <Text style={styles.addButtonText}>Tambah Baju Baru</Text>
-      </TouchableOpacity>
+      {/* FAB bulat minimalis: tambah pakaian */}
+      <Fab onPress={() => router.push('/baju/new')} accessibilityLabel="Tambah pakaian" bottomOffset={96} />
     </View>
   );
 }
@@ -494,26 +482,5 @@ const styles = StyleSheet.create({
   iconBtn: {
     padding: 8,
     borderRadius: radius.sm,
-  },
-  addButton: {
-    position: 'absolute',
-    bottom: 95,
-    left: spacing.md,
-    right: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.md,
-    paddingVertical: 14,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 1,
-  },
-  addButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
   },
 });
