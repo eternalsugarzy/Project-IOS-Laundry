@@ -1,7 +1,7 @@
 // constants/changelog.ts — riwayat versi yang ditampilkan di dalam aplikasi.
 // Label versi produk naik tiap rilis fitur; appVersion native tetap 1.6.0
 // agar update OTA (runtimeVersion policy appVersion) sampai ke build terpasang.
-export const APP_VERSION_LABEL = 'v1.9.1';
+export const APP_VERSION_LABEL = 'v2.0.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v2.0.0',
+    date: '12 Desember 2026',
+    title: 'Tab Master Data kembali, tampilan baru di semua tab',
+    changes: [
+      'Tab Master Data kembali terlihat di navigasi bawah — kategori, merk, dan tempat laundry kini mudah ditemukan, tidak lagi tersembunyi di Pengaturan.',
+      'Tombol tambah kini lingkaran + di tengah tab bar, menempel rapi dan tidak lagi melayang tinggi menutupi isi layar. Ketuk untuk menambah pakaian baru atau order laundry kiloan.',
+      'Tampilan baru di semua tab: palet segar kehijauan dengan aksen teal, kartu beradius lebih besar, dan tab Pakaian kini grid kartu foto dua kolom.',
+    ],
+  },
   {
     version: 'v1.9.1',
     date: '12 Desember 2026',

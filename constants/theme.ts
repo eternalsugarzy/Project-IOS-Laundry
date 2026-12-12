@@ -1,5 +1,5 @@
 // constants/theme.ts
-// Sistem desain: kanvas tenang, satu aksen, hairline separator, spasi 8pt.
+// Sistem desain v2.0: latar kehijauan hangat, aksen teal, kartu radius besar, spasi 8pt.
 // Referensi prinsip: Things 3 (whitespace + satu aksen), ClosetLog (foto baju fokus).
 import { lightColors, darkColors } from '../context/ThemeContext';
 
@@ -21,7 +21,7 @@ export const colors = {
 } as const;
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
-export const radius = { sm: 6, md: 10, lg: 14, xl: 20 } as const;
+export const radius = { sm: 6, md: 12, lg: 16, xl: 20 } as const;
 
 // Hierarki tipografi: judul besar tenang, label kecil abu. Font sistem (SF Pro di iOS).
 export const typography = {

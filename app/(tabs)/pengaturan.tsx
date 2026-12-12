@@ -26,6 +26,7 @@ import { getMostWashedClothes, getAllLostItems, WashedClothStat } from '../../db
 import { getOwnerName, setOwnerName } from '../../db/settings';
 import { exportAndShareJSON, exportAndShareCSV, importBackupJSON } from '../../lib/export';
 import { sendTestNotification } from '../../lib/notifications';
+import { APP_VERSION_LABEL } from '../../constants/changelog';
 
 interface AppStats {
   totalOrders: number;
@@ -183,7 +184,7 @@ export default function PengaturanScreen() {
         ]}
       >
         <View style={[styles.logoCircle, { backgroundColor: colors.accent }]}>
-          <Ionicons name="shirt" size={32} color="#FFFFFF" />
+          <Ionicons name="shirt" size={32} color={colors.onAccent} />
         </View>
         <Text style={[styles.appName, { color: colors.text }]}>Laundry Tracker</Text>
         <Text style={[styles.appTagline, { color: colors.subtext }]}>
@@ -192,7 +193,7 @@ export default function PengaturanScreen() {
 
         <View style={styles.badgeRow}>
           <View style={[styles.versionBadge, { backgroundColor: colors.accentLight }]}>
-            <Text style={[styles.versionText, { color: colors.accent }]}>v1.9.1 (SDK 58)</Text>
+            <Text style={[styles.versionText, { color: colors.accent }]}>{APP_VERSION_LABEL} (SDK 58)</Text>
           </View>
           <View style={[styles.versionBadge, { backgroundColor: colors.successLight }]}>
             <Text style={[styles.versionText, { color: colors.success }]}>100% Offline</Text>
@@ -294,7 +295,7 @@ export default function PengaturanScreen() {
                 <Ionicons
                   name={opt.icon as any}
                   size={20}
-                  color={isSelected ? '#FFFFFF' : colors.subtext}
+                  color={isSelected ? colors.onAccent : colors.subtext}
                 />
               </TouchableOpacity>
             );
@@ -532,7 +533,7 @@ export default function PengaturanScreen() {
           <View
             style={[
               styles.exportingOverlay,
-              { backgroundColor: isDark ? '#334155' : '#F3F4F6' },
+              { backgroundColor: colors.surfaceMuted },
             ]}
           >
             <ActivityIndicator color={colors.accent} size="small" />
@@ -616,12 +617,12 @@ export default function PengaturanScreen() {
               Ketuk untuk melihat changelog
             </Text>
           </View>
-          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.9.1</Text>
+          <Text style={[styles.menuValue, { color: colors.subtext }]}>{APP_VERSION_LABEL.slice(1)}</Text>
         </TouchableOpacity>
       </View>
 
       <Text style={[styles.footerNote, { color: colors.subtext }]}>
-        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.9.1 (SDK 58)
+        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker {APP_VERSION_LABEL} (SDK 58)
       </Text>
 
       {/* Modal Edit Nama Pemilik */}
@@ -684,8 +685,8 @@ export default function PengaturanScreen() {
               onPress={handleSaveOwnerName}
               activeOpacity={0.8}
             >
-              <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
-              <Text style={styles.editModalSaveText}>Simpan Nama</Text>
+              <Ionicons name="checkmark-circle" size={20} color={colors.onAccent} />
+              <Text style={[styles.editModalSaveText, { color: colors.onAccent }]}>Simpan Nama</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -750,8 +751,8 @@ export default function PengaturanScreen() {
               onPress={handleImport}
               activeOpacity={0.8}
             >
-              <Ionicons name="cloud-upload-outline" size={20} color="#FFFFFF" />
-              <Text style={styles.editModalSaveText}>Impor Data</Text>
+              <Ionicons name="cloud-upload-outline" size={20} color={colors.onAccent} />
+              <Text style={[styles.editModalSaveText, { color: colors.onAccent }]}>Impor Data</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -1138,7 +1139,6 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   editModalSaveText: {
-    color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 15,
   },

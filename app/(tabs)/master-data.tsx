@@ -1,4 +1,4 @@
-// app/(tabs)/master-data.tsx
+// app/(tabs)/master-data.tsx — v2.0: tab terlihat di navigasi bawah.
 import { useCallback, useState } from 'react';
 import {
   View,
@@ -263,13 +263,27 @@ export default function MasterDataScreen() {
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* 3-Way Segmented Control Switcher */}
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.background, paddingTop: insets.top },
+      ]}
+    >
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+          Master Data
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.subtext }]}>
+          Kategori, merk, dan tempat laundry.
+        </Text>
+      </View>
+
+      {/* Segmented pill: Kategori / Merk / Tempat */}
       <View
         style={[
           styles.segmentContainer,
           {
-            backgroundColor: isDark ? '#1E293B' : '#E2E8F0',
+            backgroundColor: colors.surfaceMuted,
           },
         ]}
       >
@@ -287,13 +301,13 @@ export default function MasterDataScreen() {
           <Ionicons
             name="shirt-outline"
             size={16}
-            color={activeTab === 'kategori' ? '#FFFFFF' : colors.subtext}
+            color={activeTab === 'kategori' ? colors.onAccent : colors.subtext}
           />
           <Text
             style={[
               styles.segmentText,
               {
-                color: activeTab === 'kategori' ? '#FFFFFF' : colors.subtext,
+                color: activeTab === 'kategori' ? colors.onAccent : colors.subtext,
                 fontWeight: activeTab === 'kategori' ? '700' : '600',
               },
             ]}
@@ -316,13 +330,13 @@ export default function MasterDataScreen() {
           <Ionicons
             name="pricetags-outline"
             size={16}
-            color={activeTab === 'merk' ? '#FFFFFF' : colors.subtext}
+            color={activeTab === 'merk' ? colors.onAccent : colors.subtext}
           />
           <Text
             style={[
               styles.segmentText,
               {
-                color: activeTab === 'merk' ? '#FFFFFF' : colors.subtext,
+                color: activeTab === 'merk' ? colors.onAccent : colors.subtext,
                 fontWeight: activeTab === 'merk' ? '700' : '600',
               },
             ]}
@@ -345,13 +359,13 @@ export default function MasterDataScreen() {
           <Ionicons
             name="storefront-outline"
             size={16}
-            color={activeTab === 'lokasi' ? '#FFFFFF' : colors.subtext}
+            color={activeTab === 'lokasi' ? colors.onAccent : colors.subtext}
           />
           <Text
             style={[
               styles.segmentText,
               {
-                color: activeTab === 'lokasi' ? '#FFFFFF' : colors.subtext,
+                color: activeTab === 'lokasi' ? colors.onAccent : colors.subtext,
                 fontWeight: activeTab === 'lokasi' ? '700' : '600',
               },
             ]}
@@ -376,8 +390,8 @@ export default function MasterDataScreen() {
               onPress={openAddCategory}
               activeOpacity={0.85}
             >
-              <Ionicons name="add-circle" size={18} color="#FFFFFF" />
-              <Text style={styles.topAddButtonText}>Tambah Kategori Baru</Text>
+              <Ionicons name="add-circle" size={18} color={colors.onAccent} />
+              <Text style={[styles.topAddButtonText, { color: colors.onAccent }]}>Tambah Kategori Baru</Text>
             </TouchableOpacity>
           </View>
 
@@ -439,14 +453,14 @@ export default function MasterDataScreen() {
                 </View>
                 <View style={styles.cardActions}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
+                    style={[styles.actionBtn, { backgroundColor: colors.surfaceMuted }]}
                     onPress={() => openEditCategory(item)}
                   >
                     <Ionicons name="pencil-outline" size={16} color={colors.text} />
                   </TouchableOpacity>
                   {item.nama_kategori !== 'Lainnya' && (
                     <TouchableOpacity
-                      style={[styles.actionBtn, { backgroundColor: colors.background }]}
+                      style={[styles.actionBtn, { backgroundColor: colors.surfaceMuted }]}
                       onPress={() => handleDeleteCategory(item)}
                     >
                       <Ionicons name="trash-outline" size={16} color={colors.danger} />
@@ -469,13 +483,13 @@ export default function MasterDataScreen() {
             <TouchableOpacity
               style={[
                 styles.topAddButton,
-                { backgroundColor: '#0284C7', shadowColor: '#0284C7' },
+                { backgroundColor: colors.accent, shadowColor: colors.accent },
               ]}
               onPress={openAddBrand}
               activeOpacity={0.85}
             >
-              <Ionicons name="add-circle" size={18} color="#FFFFFF" />
-              <Text style={styles.topAddButtonText}>Tambah Merk Baru</Text>
+              <Ionicons name="add-circle" size={18} color={colors.onAccent} />
+              <Text style={[styles.topAddButtonText, { color: colors.onAccent }]}>Tambah Merk Baru</Text>
             </TouchableOpacity>
           </View>
 
@@ -527,10 +541,10 @@ export default function MasterDataScreen() {
                 <View
                   style={[
                     styles.iconBadge,
-                    { backgroundColor: isDark ? 'rgba(2, 132, 199, 0.25)' : '#E0F2FE' },
+                    { backgroundColor: colors.accentLight },
                   ]}
                 >
-                  <Ionicons name="pricetag" size={18} color="#0284C7" />
+                  <Ionicons name="pricetag" size={18} color={colors.accent} />
                 </View>
                 <View style={styles.cardInfo}>
                   <Text style={[styles.cardTitle, { color: colors.text }]}>
@@ -542,13 +556,13 @@ export default function MasterDataScreen() {
                 </View>
                 <View style={styles.cardActions}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
+                    style={[styles.actionBtn, { backgroundColor: colors.surfaceMuted }]}
                     onPress={() => openEditBrand(item)}
                   >
                     <Ionicons name="pencil-outline" size={16} color={colors.text} />
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
+                    style={[styles.actionBtn, { backgroundColor: colors.surfaceMuted }]}
                     onPress={() => handleDeleteBrand(item)}
                   >
                     <Ionicons name="trash-outline" size={16} color={colors.danger} />
@@ -575,8 +589,8 @@ export default function MasterDataScreen() {
               onPress={() => setShowAddPlaceModal(true)}
               activeOpacity={0.85}
             >
-              <Ionicons name="add-circle" size={18} color="#FFFFFF" />
-              <Text style={styles.topAddButtonText}>Tambah Tempat Laundry</Text>
+              <Ionicons name="add-circle" size={18} color={colors.onAccent} />
+              <Text style={[styles.topAddButtonText, { color: colors.onAccent }]}>Tambah Tempat Laundry</Text>
             </TouchableOpacity>
           </View>
 
@@ -652,7 +666,7 @@ export default function MasterDataScreen() {
                         key={s}
                         name={s <= (item.rating || 5) ? 'star' : 'star-outline'}
                         size={12}
-                        color={s <= (item.rating || 5) ? '#EAB308' : '#94A3B8'}
+                        color={s <= (item.rating || 5) ? '#EAB308' : colors.border}
                       />
                     ))}
                     <Text style={[styles.ratingText, { color: colors.subtext }]}>
@@ -682,7 +696,7 @@ export default function MasterDataScreen() {
                     <View
                       style={[
                         styles.reviewBadge,
-                        { backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : '#E0F2FE' },
+                        { backgroundColor: colors.accentLight },
                       ]}
                     >
                       <Ionicons name="chatbox-ellipses-outline" size={11} color={colors.accent} />
@@ -698,7 +712,7 @@ export default function MasterDataScreen() {
 
                 <View style={styles.cardActions}>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
+                    style={[styles.actionBtn, { backgroundColor: colors.surfaceMuted }]}
                     onPress={() => handleToggleFavorite(item)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   >
@@ -709,7 +723,7 @@ export default function MasterDataScreen() {
                     />
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.actionBtn, { backgroundColor: colors.background }]}
+                    style={[styles.actionBtn, { backgroundColor: colors.surfaceMuted }]}
                     onPress={() => handleDeletePlace(item)}
                   >
                     <Ionicons name="trash-outline" size={16} color={colors.danger} />
@@ -751,7 +765,7 @@ export default function MasterDataScreen() {
             </View>
             <TouchableOpacity
               onPress={() => setCatModalVisible(false)}
-              style={[styles.modalCloseBtn, { backgroundColor: colors.background }]}
+              style={[styles.modalCloseBtn, { backgroundColor: colors.surfaceMuted }]}
             >
               <Ionicons name="close" size={22} color={colors.text} />
             </TouchableOpacity>
@@ -786,8 +800,8 @@ export default function MasterDataScreen() {
               onPress={handleSaveCategory}
               activeOpacity={0.8}
             >
-              <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
-              <Text style={styles.modalSubmitText}>Simpan Kategori</Text>
+              <Ionicons name="checkmark-circle-outline" size={20} color={colors.onAccent} />
+              <Text style={[styles.modalSubmitText, { color: colors.onAccent }]}>Simpan Kategori</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -825,7 +839,7 @@ export default function MasterDataScreen() {
             </View>
             <TouchableOpacity
               onPress={() => setBrandModalVisible(false)}
-              style={[styles.modalCloseBtn, { backgroundColor: colors.background }]}
+              style={[styles.modalCloseBtn, { backgroundColor: colors.surfaceMuted }]}
             >
               <Ionicons name="close" size={22} color={colors.text} />
             </TouchableOpacity>
@@ -853,15 +867,15 @@ export default function MasterDataScreen() {
               style={[
                 styles.modalSubmitBtn,
                 {
-                  backgroundColor: '#0284C7',
-                  shadowColor: '#0284C7',
+                  backgroundColor: colors.accent,
+                  shadowColor: colors.accent,
                 },
               ]}
               onPress={handleSaveBrand}
               activeOpacity={0.8}
             >
-              <Ionicons name="checkmark-circle-outline" size={20} color="#FFFFFF" />
-              <Text style={styles.modalSubmitText}>Simpan Merk</Text>
+              <Ionicons name="checkmark-circle-outline" size={20} color={colors.onAccent} />
+              <Text style={[styles.modalSubmitText, { color: colors.onAccent }]}>Simpan Merk</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -902,7 +916,7 @@ export default function MasterDataScreen() {
             </View>
             <TouchableOpacity
               onPress={() => setShowAddPlaceModal(false)}
-              style={[styles.modalCloseBtn, { backgroundColor: colors.background }]}
+              style={[styles.modalCloseBtn, { backgroundColor: colors.surfaceMuted }]}
             >
               <Ionicons name="close" size={22} color={colors.text} />
             </TouchableOpacity>
@@ -926,25 +940,34 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  header: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  title: { fontSize: 34, fontWeight: '800', letterSpacing: -0.8 },
+  subtitle: { fontSize: 14, lineHeight: 19, marginTop: 2 },
   segmentContainer: {
     flexDirection: 'row',
     marginHorizontal: spacing.md,
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
     padding: 4,
-    borderRadius: radius.md,
+    borderRadius: 999,
   },
   segmentBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
     gap: 5,
-    borderRadius: radius.sm,
+    borderRadius: 999,
   },
   segmentText: {
-    fontSize: 12,
+    fontSize: 12.5,
+    flexShrink: 1,
   },
   tabContent: {
     flex: 1,
@@ -959,23 +982,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 11,
-    borderRadius: radius.md,
+    paddingVertical: 12,
+    borderRadius: 999,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.05,
     shadowRadius: 5,
     elevation: 1,
   },
   topAddButtonText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: 999,
     paddingHorizontal: spacing.md,
     marginVertical: spacing.xs,
     borderWidth: 1,
@@ -990,14 +1012,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   listContainer: {
-    paddingBottom: 110,
+    paddingBottom: 32,
     paddingTop: 4,
     gap: spacing.sm,
   },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.md,
+    borderRadius: radius.xl,
     padding: spacing.md,
     borderWidth: 1,
     shadowColor: '#000',
@@ -1113,7 +1135,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    borderRadius: radius.md,
+    borderRadius: 999,
     paddingVertical: 14,
     marginTop: spacing.xs,
     shadowOffset: { width: 0, height: 4 },
@@ -1122,7 +1144,6 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   modalSubmitText: {
-    color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 15,
   },

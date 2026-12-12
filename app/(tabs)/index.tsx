@@ -1,12 +1,12 @@
-// app/(tabs)/index.tsx — Lemari (v1.9).
+// app/(tabs)/index.tsx — Lemari (v2.0).
 // Konsep: halaman utama adalah LEMARI — keadaan normal pakaian.
 // Tahap cuci (Kotor → Dicuci → Dijemur → Kering → Dilipat) adalah
 // pengecualian sementara sampai pakaian kembali ke lemari.
 // Tab tahap: grid 3×2 yang rapi, semua terlihat, tidak ada yang terpotong.
-// Mode Pilih untuk pindah batch massal; FAB bulat minimalis untuk tambah.
+// Mode Pilih untuk pindah batch massal; tambah lewat tombol + tengah tab bar.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, Pressable, Alert,
+  View, Text, ScrollView, StyleSheet, Pressable,
   useWindowDimensions, ActivityIndicator, Animated, LayoutAnimation,
   Platform, UIManager,
 } from 'react-native';
@@ -23,7 +23,6 @@ import {
 import { WardrobeItem } from '../../db/wardrobe';
 import { queryOrders, Order } from '../../db/orders';
 import { scheduleJemuran, cancelJemuran } from '../../lib/notifications';
-import { Fab } from '../../components/Fab';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -152,13 +151,6 @@ export default function LemariScreen() {
     }
   }
 
-  function addMenu() {
-    Alert.alert('Tambah', 'Mau menambahkan apa?', [
-      { text: 'Pakaian baru', onPress: () => router.push('/baju/new') },
-      { text: 'Order laundry kiloan', onPress: () => router.push('/order/pilih-tempat') },
-      { text: 'Batal', style: 'cancel' },
-    ]);
-  }
 
   const subtitle = selecting
     ? 'Ketuk pakaian untuk menandai, lalu pilih tahap tujuan di bawah.'
@@ -175,7 +167,13 @@ export default function LemariScreen() {
       <Pressable
         key={item.id}
         style={({ pressed }) => [
-          { width: cardW, opacity: pressed ? 0.75 : 1 },
+          styles.card,
+          {
+            width: cardW,
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            opacity: pressed ? 0.75 : 1,
+          },
         ]}
         onPress={() => {
           if (selecting) toggle(item);
@@ -267,7 +265,8 @@ export default function LemariScreen() {
               style={({ pressed }) => [
                 styles.stageTab,
                 {
-                  backgroundColor: active ? colors.text : colors.surfaceMuted,
+                  backgroundColor: active ? colors.accent : colors.card,
+                  borderColor: active ? colors.accent : colors.border,
                   opacity: pressed ? 0.7 : 1,
                 },
               ]}
@@ -275,12 +274,12 @@ export default function LemariScreen() {
               <Ionicons
                 name={STAGE_ICONS[key]}
                 size={15}
-                color={active ? colors.background : colors.subtext}
+                color={active ? colors.onAccent : colors.accent}
               />
               <Text
                 style={[
                   styles.stageTabLabel,
-                  { color: active ? colors.background : colors.text },
+                  { color: active ? colors.onAccent : colors.text },
                 ]}
                 numberOfLines={1}
               >
@@ -289,13 +288,13 @@ export default function LemariScreen() {
               <View
                 style={[
                   styles.countBadge,
-                  { backgroundColor: active ? colors.accent : colors.border },
+                  { backgroundColor: active ? colors.background : colors.surfaceMuted },
                 ]}
               >
                 <Text
                   style={[
                     styles.countText,
-                    { color: active ? colors.onAccent : colors.subtext },
+                    { color: active ? colors.accent : colors.subtext },
                   ]}
                   numberOfLines={1}
                 >
@@ -337,7 +336,7 @@ export default function LemariScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: selecting ? 170 : 120 },
+            { paddingBottom: selecting ? 170 : 32 },
           ]}
         >
           {items.length === 0 ? (
@@ -365,7 +364,7 @@ export default function LemariScreen() {
 
           {/* Laundry kiloan: sekunder, di bawah isi tahap */}
           {!selecting && (
-            <View style={[styles.kiloan, { borderTopColor: colors.border }]}>
+            <View style={[styles.kiloan, { borderColor: colors.border, backgroundColor: colors.card }]}>
               <View style={styles.kiloanHeader}>
                 <Text style={[styles.kiloanLabel, { color: colors.subtext }]}>
                   LAUNDRY KILOAN
@@ -424,8 +423,6 @@ export default function LemariScreen() {
         </ScrollView>
       </Animated.View>
 
-      {/* FAB bulat minimalis: tambah pakaian / order */}
-      {!selecting && <Fab onPress={addMenu} accessibilityLabel="Tambah" bottomOffset={96} />}
 
       {/* Bilah aksi batch: meluncur naik saat mode Pilih */}
       <Animated.View
@@ -502,7 +499,7 @@ const styles = StyleSheet.create({
   stageTab: {
     flexBasis: '31%', flexGrow: 1,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
-    height: 40, paddingHorizontal: 6, borderRadius: 999,
+    height: 50, paddingHorizontal: 6, borderRadius: radius.lg, borderWidth: 1,
   },
   stageTabLabel: { fontSize: 13.5, fontWeight: '700', flexShrink: 1 },
   countBadge: {
@@ -518,6 +515,10 @@ const styles = StyleSheet.create({
   selectAllText: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   content: { paddingHorizontal: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  card: {
+    borderRadius: radius.xl, borderWidth: 1, padding: spacing.sm,
+    marginBottom: spacing.md,
+  },
   photoWrap: {
     width: '100%', aspectRatio: 0.92, borderRadius: radius.lg,
     overflow: 'hidden', borderWidth: 3, borderColor: 'transparent',
@@ -535,7 +536,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, alignItems: 'center', justifyContent: 'center',
   },
   cardName: { fontSize: 15, fontWeight: '700', lineHeight: 19, marginTop: spacing.sm, minHeight: 19 },
-  cardMeta: { fontSize: 12.5, lineHeight: 16, marginBottom: spacing.md },
+  cardMeta: { fontSize: 12.5, lineHeight: 16, marginBottom: 2 },
   empty: { alignItems: 'center', paddingVertical: 56, paddingHorizontal: spacing.xl, gap: 6 },
   emptyTitle: { fontSize: 17, fontWeight: '700', textAlign: 'center' },
   emptySub: { fontSize: 14, textAlign: 'center', lineHeight: 20 },
@@ -545,8 +546,8 @@ const styles = StyleSheet.create({
   },
   emptyBtnText: { fontSize: 15, fontWeight: '700' },
   kiloan: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: spacing.lg, paddingTop: spacing.md,
+    borderWidth: 1, borderRadius: radius.xl,
+    marginTop: spacing.sm, padding: spacing.md,
   },
   kiloanHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',

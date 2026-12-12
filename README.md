@@ -19,6 +19,11 @@
 
 ## ✨ Fitur Unggulan
 
+### 🗂️ Tab Master Data Kembali & Tampilan Baru (v2.0.0)
+- **🗂️ Master Data Terlihat Lagi:** Navigasi bawah kini 5 slot — Lemari, Pakaian, tombol +, Master Data, Pengaturan. Kategori, merk, dan tempat laundry mudah ditemukan, tidak lagi tersembunyi di Pengaturan.
+- **➕ Tombol Tambah di Tab Bar:** Tombol tambah tidak lagi melayang tinggi menutupi daftar; kini lingkaran + menempel rapi di tengah tab bar. Ketuk untuk menambah pakaian baru atau order laundry kiloan.
+- **🎨 Identitas Visual Baru di Semua Tab:** Palet segar latar kehijauan hangat + aksen teal (mode gelap hijau-hitam), kartu beradius lebih besar, tab Pakaian menjadi grid kartu foto dua kolom, dan Master Data dengan segmented pill baru.
+
 ### 🔘 Tombol Tambah Bulat di Semua Layar (v1.9.1)
 - **➕ FAB Seragam:** Tombol tambah besar yang melayang menutupi daftar (tab Pakaian, Kategori, Tempat, Pilih Tempat) diganti tombol bulat minimalis 52px di pojok kanan bawah yang sama di seluruh aplikasi, dengan padding bawah daftar agar item terakhir tidak tertutup.
 
@@ -31,7 +36,7 @@
 ### 🧺 Tab Tahap & Pindah Batch (v1.8.0)
 - **🗂️ Tab Tahap Terpisah:** Kotor, Dicuci, Dijemur, Kering, Dilipat, Lemari — strip tab yang bisa digeser, tiap tab hanya menampilkan pakaian di tahap itu lengkap dengan jumlahnya.
 - **☑️ Pindah Batch Massal:** Tekan lama pakaian atau tombol **Pilih**, tandai banyak pakaian sekaligus (termasuk "pilih semua di tab ini", pilihan bertahan lintas tab), lalu pindahkan bersama ke tahap mana pun dalam satu aksi. Pengingat jemuran tetap akurat per pakaian.
-- **🎨 Tampilan Baru:** Grid foto pakaian besar, tipografi editorial tegas, tab bar datar (sejak v1.9: Lemari, Pakaian, Pengaturan), palet putih bersih + aksen biru sabun.
+- **🎨 Tampilan Baru:** Grid foto pakaian besar, tipografi editorial tegas, tab bar datar (v1.9: Lemari, Pakaian, Pengaturan; sejak v2.0.0 lima slot dengan Master Data dan tombol + tengah), palet putih bersih + aksen biru sabun (diganti palet kehijauan + teal di v2.0.0).
 - **📜 Changelog di Aplikasi:** Pengaturan → Versi Aplikasi menampilkan riwayat versi dan isi update terakhir.
 
 ### 🏠 Siklus Cuci di Rumah (v1.7.0)
@@ -57,7 +62,7 @@
 - **🕐 Jam Operasional:** Catat jam buka–tutup setiap tempat.
 
 ### 🗂️ Master Data & Lainnya
-- **🏷️ Master Data Terpusat:** Kelola kategori pakaian dan daftar merk (CRUD penuh) dari satu tab.
+- **🏷️ Master Data Terpusat:** Kelola kategori pakaian, daftar merk, dan tempat laundry (CRUD penuh) dari tab Master Data di navigasi bawah.
 - **💾 Backup & Laporan:** Ekspor seluruh data sebagai **backup JSON** dan **laporan CSV**, dibagikan lewat *share sheet* bawaan iOS.
 - **🎨 Tema Gelap & Terang:** Mengikuti tampilan sistem secara otomatis.
 - **🔒 100% Offline & Privat:** Tidak ada server, tidak ada akun — seluruh data hanya ada di HP-mu.

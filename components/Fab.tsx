@@ -9,11 +9,11 @@ import { useTheme } from '../context/ThemeContext';
 export function Fab({
   onPress,
   accessibilityLabel,
-  bottomOffset = spacing.lg,
+  bottomOffset = spacing.md,
 }: {
   onPress: () => void;
   accessibilityLabel: string;
-  /** Jarak dari safe-area bawah; layar tab memakai offset lebih besar agar di atas tab bar. */
+  /** Jarak dari safe-area bawah (layar stack saja; tab utama memakai tombol + di tab bar). */
   bottomOffset?: number;
 }) {
   const { colors } = useTheme();
