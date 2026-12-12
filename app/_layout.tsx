@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
-import { View, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { initDatabase } from '../db/schema';
 import { requestNotificationPermission } from '../lib/notifications';
 import { repairPhotoPaths } from '../lib/photos';
 import { ThemeProvider, useTheme } from '../context/ThemeContext';
-import { colors } from '../constants/theme';
+import { LoadingScreen } from '../components/LoadingScreen';
 
 function AppNavigation() {
   const { colors: currentColors, isDark } = useTheme();
@@ -44,34 +43,40 @@ function AppNavigation() {
 }
 
 export default function RootLayout() {
+  // Database diinisialisasi sinkron sebelum render pertama agar ThemeProvider
+  // membaca tema tersimpan dengan benar dan loading screen langsung memakai
+  // tema pengguna (initDatabase idempoten: migrasi hanya jalan bila perlu).
+  useState(() => {
+    initDatabase();
+    return true;
+  });
   const [ready, setReady] = useState(false);
+  const [splashGone, setSplashGone] = useState(false);
 
   useEffect(() => {
-    initDatabase();
-    Promise.allSettled([requestNotificationPermission(), repairPhotoPaths()]).finally(() =>
-      setReady(true)
-    );
+    let cancelled = false;
+    // Loading screen tampil minimum 2 detik, dan tetap menunggu izin
+    // notifikasi + perbaikan path foto selesai — mana yang lebih lama.
+    const minDisplay = new Promise((resolve) => setTimeout(resolve, 2000));
+    Promise.allSettled([
+      requestNotificationPermission(),
+      repairPhotoPaths(),
+      minDisplay,
+    ]).finally(() => {
+      if (!cancelled) setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  if (!ready) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.background,
-        }}
-      >
-        <ActivityIndicator color={colors.accent} size="large" />
-      </View>
-    );
-  }
+  const handleFadeDone = useCallback(() => setSplashGone(true), []);
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AppNavigation />
+        {ready && <AppNavigation />}
+        {!splashGone && <LoadingScreen fading={ready} onFadeDone={handleFadeDone} />}
       </ThemeProvider>
     </SafeAreaProvider>
   );

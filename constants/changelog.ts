@@ -1,7 +1,7 @@
 // constants/changelog.ts — riwayat versi yang ditampilkan di dalam aplikasi.
 // Label versi produk naik tiap rilis fitur; appVersion native tetap 1.6.0
 // agar update OTA (runtimeVersion policy appVersion) sampai ke build terpasang.
-export const APP_VERSION_LABEL = 'v2.0.1';
+export const APP_VERSION_LABEL = 'v2.1.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v2.1.0',
+    date: '13 Desember 2026',
+    title: 'Loading screen pembuka',
+    changes: [
+      'Aplikasi kini dibuka dengan loading screen "Laundry Tracker by Eternal Sugarz" — logo tile teal berikon kaos, tagline, dan copyright di bagian bawah, mengikuti tema terang/gelapmu.',
+      'Layar pembuka tampil sekitar 2 detik sambil aplikasi menyiapkan database dan data, lalu memudar halus ke Lemari tanpa kedip.',
+    ],
+  },
   {
     version: 'v2.0.1',
     date: '12 Desember 2026',

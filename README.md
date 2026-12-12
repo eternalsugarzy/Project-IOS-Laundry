@@ -19,6 +19,9 @@
 
 ## ✨ Fitur Unggulan
 
+### 👋 Loading Screen Pembuka (v2.1.0)
+- **🧺 Laundry Tracker by Eternal Sugarz:** Setiap aplikasi dibuka dari awal, tampil loading screen berlogo tile teal berikon kaos dengan gelembung sabun kecil, nama aplikasi, tagline, indikator memuat, dan footer copyright "© 2026 Laundry Tracker — Created by Irwan Firmanto AKA eternalsugarzy". Mengikuti tema terang/gelap, tampil ±2 detik sambil database disiapkan, lalu memudar halus ke Lemari.
+
 ### 🩹 Perbaikan Bilah Pilih Pakaian (v2.0.1)
 - **🧹 Bilah Batch Tidak Mengintip Lagi:** Bilah "Pilih pakaian dulu" untuk pindah batch kini tersembunyi penuh saat mode Pilih tidak aktif, dan hanya meluncur naik saat mode Pilih dipakai.
 
