@@ -19,6 +19,9 @@
 
 ## ✨ Fitur Unggulan
 
+### 🩹 Perbaikan Bilah Pilih Pakaian (v2.0.1)
+- **🧹 Bilah Batch Tidak Mengintip Lagi:** Bilah "Pilih pakaian dulu" untuk pindah batch kini tersembunyi penuh saat mode Pilih tidak aktif, dan hanya meluncur naik saat mode Pilih dipakai.
+
 ### 🗂️ Tab Master Data Kembali & Tampilan Baru (v2.0.0)
 - **🗂️ Master Data Terlihat Lagi:** Navigasi bawah kini 5 slot — Lemari, Pakaian, tombol +, Master Data, Pengaturan. Kategori, merk, dan tempat laundry mudah ditemukan, tidak lagi tersembunyi di Pengaturan.
 - **➕ Tombol Tambah di Tab Bar:** Tombol tambah tidak lagi melayang tinggi menutupi daftar; kini lingkaran + menempel rapi di tengah tab bar. Ketuk untuk menambah pakaian baru atau order laundry kiloan.

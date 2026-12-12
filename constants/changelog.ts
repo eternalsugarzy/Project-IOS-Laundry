@@ -1,7 +1,7 @@
 // constants/changelog.ts — riwayat versi yang ditampilkan di dalam aplikasi.
 // Label versi produk naik tiap rilis fitur; appVersion native tetap 1.6.0
 // agar update OTA (runtimeVersion policy appVersion) sampai ke build terpasang.
-export const APP_VERSION_LABEL = 'v2.0.0';
+export const APP_VERSION_LABEL = 'v2.0.1';
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v2.0.1',
+    date: '12 Desember 2026',
+    title: 'Perbaikan bilah pilih pakaian',
+    changes: [
+      'Bilah "Pilih pakaian dulu" untuk pindah batch tidak lagi mengintip di atas tab bar saat mode Pilih tidak aktif — bilah itu kini hanya muncul saat mode Pilih (tekan lama pakaian atau tombol Pilih).',
+    ],
+  },
   {
     version: 'v2.0.0',
     date: '12 Desember 2026',

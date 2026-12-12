@@ -65,11 +65,13 @@ export default function LemariScreen() {
   // bilah batch meluncur naik saat mode Pilih aktif.
   const fade = useRef(new Animated.Value(1)).current;
   const shift = useRef(new Animated.Value(0)).current;
-  const barY = useRef(new Animated.Value(120)).current;
+  // Jarak sembunyi harus melebihi tinggi bilah penuh (label + 2 baris
+  // tombol + padding + safe-area bawah ±170) agar tidak mengintip.
+  const barY = useRef(new Animated.Value(320)).current;
 
   useEffect(() => {
     Animated.spring(barY, {
-      toValue: selecting ? 0 : 120,
+      toValue: selecting ? 0 : 320,
       useNativeDriver: true,
       damping: 22,
       stiffness: 260,
