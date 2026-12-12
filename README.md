@@ -19,6 +19,12 @@
 
 ## ✨ Fitur Unggulan
 
+### 🧺 Tab Tahap & Pindah Batch (v1.8.0)
+- **🗂️ Tab Tahap Terpisah:** Kotor, Dicuci, Dijemur, Kering, Dilipat, Lemari — strip tab yang bisa digeser, tiap tab hanya menampilkan pakaian di tahap itu lengkap dengan jumlahnya.
+- **☑️ Pindah Batch Massal:** Tekan lama pakaian atau tombol **Pilih**, tandai banyak pakaian sekaligus (termasuk "pilih semua di tab ini", pilihan bertahan lintas tab), lalu pindahkan bersama ke tahap mana pun dalam satu aksi. Pengingat jemuran tetap akurat per pakaian.
+- **🎨 Tampilan Baru:** Grid foto pakaian besar, tipografi editorial tegas, tab bar datar 4 tab (Cucian, Pakaian, Stok, Pengaturan), palet putih bersih + aksen biru sabun.
+- **📜 Changelog di Aplikasi:** Pengaturan → Versi Aplikasi menampilkan riwayat versi dan isi update terakhir.
+
 ### 🏠 Siklus Cuci di Rumah (v1.7.0)
 - **🔄 Tahap per Pakaian:** Keranjang kotor → dicuci → dijemur → kering → dilipat → lemari. Sekali tap pindah tahap dari halaman Hari Ini; tekan lama untuk pindah bebas.
 - **☀️ Pengingat Jemuran:** Saat pakaian masuk tahap dijemur, notifikasi lokal mengingatkan cek kering setelah ±3 jam dan angkat jemuran pukul 16.30.

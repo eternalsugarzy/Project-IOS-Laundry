@@ -25,6 +25,7 @@ function AppNavigation() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="changelog" options={{ title: 'Changelog' }} />
       </Stack>
     </>
   );

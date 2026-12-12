@@ -46,6 +46,21 @@ export function setWashStage(id: number, stage: WashStage): void {
   ]);
 }
 
+/** Pindah banyak pakaian ke satu tahap dalam satu transaksi (batch massal). */
+export function setWashStageBatch(ids: number[], stage: WashStage): void {
+  if (ids.length === 0) return;
+  const now = new Date().toISOString();
+  db.withTransactionSync(() => {
+    for (const id of ids) {
+      db.runSync('UPDATE laundry_wardrobe SET status_cuci = ?, status_at = ? WHERE id = ?', [
+        stage,
+        now,
+        id,
+      ]);
+    }
+  });
+}
+
 export function setJemurNotifIds(id: number, ids: string[] | null): void {
   db.runSync('UPDATE laundry_wardrobe SET jemur_notif_ids = ? WHERE id = ?', [
     ids && ids.length ? JSON.stringify(ids) : null,

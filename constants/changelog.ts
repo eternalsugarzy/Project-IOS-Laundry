@@ -1,0 +1,55 @@
+// constants/changelog.ts — riwayat versi yang ditampilkan di dalam aplikasi.
+// Label versi produk naik tiap rilis fitur; appVersion native tetap 1.6.0
+// agar update OTA (runtimeVersion policy appVersion) sampai ke build terpasang.
+export const APP_VERSION_LABEL = 'v1.8.0';
+
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  title: string;
+  changes: string[];
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v1.8.0',
+    date: '12 Desember 2026',
+    title: 'Tab tahap, pindah batch, tampilan baru',
+    changes: [
+      'Tahap siklus cuci kini tab sendiri-sendiri: Kotor, Dicuci, Dijemur, Kering, Dilipat, Lemari — masing-masing dengan jumlah pakaian.',
+      'Pindah batch: tekan lama pakaian atau tombol Pilih, tandai banyak pakaian sekaligus, lalu pindahkan bersama ke tahap mana pun dalam satu aksi.',
+      'Tampilan dirombak total: grid foto besar, tipografi tegas, tab bar datar minimalis, tanpa tombol tambah melayang di tengah.',
+      'Halaman changelog ini: riwayat versi dan isi update terakhir.',
+      'Pengingat jemuran tetap akurat untuk pindahan batch.',
+    ],
+  },
+  {
+    version: 'v1.7.0',
+    date: '12 Desember 2026',
+    title: 'Siklus cuci di rumah',
+    changes: [
+      'Siklus cuci rumah per pakaian: keranjang kotor → dicuci → dijemur → kering → dilipat → lemari.',
+      'Pengingat jemuran: cek kering setelah ±3 jam dan angkat jemuran pukul 16.30.',
+      'Tab Stok perlengkapan (deterjen, pewangi, pelembut) dengan peringatan stok menipis.',
+      'Desain ulang anti-slop dan impor backup JSON; laundry kiloan menjadi menu sekunder.',
+    ],
+  },
+  {
+    version: 'v1.6.0',
+    date: '2026',
+    title: 'Expo SDK 58',
+    changes: [
+      'Migrasi Expo SDK 57 ke 58 (React Native 0.88).',
+      'Perbaikan foto pakaian yang hilang setelah direktori data aplikasi berpindah.',
+    ],
+  },
+  {
+    version: 'v1.5.0',
+    date: '2026',
+    title: 'Master data merk',
+    changes: [
+      'Master data merk/brand (CRUD penuh) dan dropdown picker di form pakaian.',
+      'Histori order lengkap dengan filter tempat, waktu, dan pencarian.',
+    ],
+  },
+];

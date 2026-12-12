@@ -158,11 +158,7 @@ export default function PengaturanScreen() {
   }
 
   function handleChangelog() {
-    Alert.alert(
-      'Catatan Rilis v1.5.0',
-      '• Master Data Merk / Brand (CRUD Penuh) & Dropdown Picker di Form Pakaian\n• Analisis Pengeluaran & Ringkasan Database Dipindahkan ke Tab Home\n• Layar Khusus Histori Order Lengkap dengan Filter Tempat, Waktu, dan Pencarian Cerdas\n• Home Hanya Menampilkan 3 Order Terakhir yang Ringkas & Interaktif\n• Reposisi Tombol Tambah Master Data Tanpa Menutupi List saat Scroll',
-      [{ text: 'Luar Biasa!', style: 'default' }]
-    );
+    router.push('/changelog');
   }
 
   const THEME_OPTIONS: { label: string; value: ThemeMode; icon: string }[] = [
@@ -196,7 +192,7 @@ export default function PengaturanScreen() {
 
         <View style={styles.badgeRow}>
           <View style={[styles.versionBadge, { backgroundColor: colors.accentLight }]}>
-            <Text style={[styles.versionText, { color: colors.accent }]}>v1.6.0 (SDK 57)</Text>
+            <Text style={[styles.versionText, { color: colors.accent }]}>v1.8.0 (SDK 58)</Text>
           </View>
           <View style={[styles.versionBadge, { backgroundColor: colors.successLight }]}>
             <Text style={[styles.versionText, { color: colors.success }]}>100% Offline</Text>
@@ -620,12 +616,12 @@ export default function PengaturanScreen() {
               Ketuk untuk melihat changelog
             </Text>
           </View>
-          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.6.0</Text>
+          <Text style={[styles.menuValue, { color: colors.subtext }]}>1.8.0</Text>
         </TouchableOpacity>
       </View>
 
       <Text style={[styles.footerNote, { color: colors.subtext }]}>
-        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.7.0 (SDK 58)
+        Pengguna: {ownerName} • Dikembangkan oleh Muhammad (eternalsugarzy) • Laundry Tracker v1.8.0 (SDK 58)
       </Text>
 
       {/* Modal Edit Nama Pemilik */}

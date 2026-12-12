@@ -25,7 +25,7 @@ export const radius = { sm: 6, md: 10, lg: 14, xl: 20 } as const;
 
 // Hierarki tipografi: judul besar tenang, label kecil abu. Font sistem (SF Pro di iOS).
 export const typography = {
-  largeTitle: { fontSize: 30, fontWeight: '700' as const, letterSpacing: -0.4 },
+  largeTitle: { fontSize: 34, fontWeight: '800' as const, letterSpacing: -0.8 },
   title: { fontSize: 20, fontWeight: '700' as const, letterSpacing: -0.2 },
   headline: { fontSize: 17, fontWeight: '600' as const },
   body: { fontSize: 16, fontWeight: '400' as const },
