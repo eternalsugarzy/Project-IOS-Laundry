@@ -1,7 +1,7 @@
 // constants/changelog.ts — riwayat versi yang ditampilkan di dalam aplikasi.
 // Label versi produk naik tiap rilis fitur; appVersion native tetap 1.6.0
 // agar update OTA (runtimeVersion policy appVersion) sampai ke build terpasang.
-export const APP_VERSION_LABEL = 'v2.1.0';
+export const APP_VERSION_LABEL = 'v2.2.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: 'v2.2.0',
+    date: '30 Desember 2026',
+    title: 'Pencarian & filter kategori di Lemari',
+    changes: [
+      'Tab Lemari kini punya kolom pencarian — ketik nama pakaian, kategori, atau merk untuk langsung menemukan item tanpa scroll panjang.',
+      'Filter chip kategori dari Master Data (Semua, Kaos, Celana, dan seterusnya) lengkap dengan jumlah item per kategori di tahap aktif.',
+      'Pencarian dan filter berlaku di semua tahap (Lemari, Kotor, Dicuci, Dijemur, Kering, Dilipat) dan bisa digabung, jadi memindah pakaian Lemari ke Kotor maupun sebaliknya sama mudahnya. Mode Pilih dan Pilih semua mengikuti hasil filter.',
+    ],
+  },
   {
     version: 'v2.1.0',
     date: '13 Desember 2026',

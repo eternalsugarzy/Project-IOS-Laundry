@@ -1,4 +1,6 @@
-// app/(tabs)/index.tsx — Lemari (v2.0).
+// app/(tabs)/index.tsx — Lemari (v2.2).
+// v2.2: kolom pencarian + filter chip kategori di semua tahap,
+// agar item mudah ditemukan saat dipindah antar tahap (dua arah).
 // Konsep: halaman utama adalah LEMARI — keadaan normal pakaian.
 // Tahap cuci (Kotor → Dicuci → Dijemur → Kering → Dilipat) adalah
 // pengecualian sementara sampai pakaian kembali ke lemari.
@@ -6,7 +8,7 @@
 // Mode Pilih untuk pindah batch massal; tambah lewat tombol + tengah tab bar.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet, Pressable,
+  View, Text, TextInput, ScrollView, StyleSheet, Pressable,
   useWindowDimensions, ActivityIndicator, Animated, LayoutAnimation,
   Platform, UIManager,
 } from 'react-native';
@@ -21,6 +23,7 @@ import {
   getWardrobeByStage, setWashStageBatch, setJemurNotifIds,
 } from '../../db/home';
 import { WardrobeItem } from '../../db/wardrobe';
+import { getAllCategories, Category } from '../../db/categories';
 import { queryOrders, Order } from '../../db/orders';
 import { scheduleJemuran, cancelJemuran } from '../../lib/notifications';
 
@@ -60,6 +63,9 @@ export default function LemariScreen() {
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [moving, setMoving] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
 
   // Animasi halus: konten memudar + bergeser kecil tiap ganti tab,
   // bilah batch meluncur naik saat mode Pilih aktif.
@@ -80,12 +86,38 @@ export default function LemariScreen() {
 
   const load = useCallback(() => {
     setGrouped(getWardrobeByStage());
+    setCategories(getAllCategories());
     setActiveOrders(queryOrders().filter((o) => o.status !== 'sudah_diambil'));
   }, []);
 
   useFocusEffect(load);
 
-  const items = grouped[stage];
+  const stageItems = grouped[stage];
+  // Pencarian + filter kategori berlaku di tahap aktif mana pun,
+  // jadi sama bergunanya Lemari→Kotor maupun Kotor→Lemari.
+  const query = search.trim().toLowerCase();
+  const isFiltering = query !== '' || selectedCategory !== null;
+  const items = stageItems.filter((item) => {
+    const matchCat =
+      selectedCategory === null || item.category_id === selectedCategory;
+    const matchSearch =
+      !query ||
+      item.nama_baju.toLowerCase().includes(query) ||
+      item.nama_kategori.toLowerCase().includes(query) ||
+      (item.merk?.toLowerCase().includes(query) ?? false);
+    return matchCat && matchSearch;
+  });
+  // Chip hanya kategori Master Data yang ada isinya di tahap aktif
+  // (ditambah kategori terpilih agar tetap bisa dilepas saat ganti tahap).
+  const stageCategoryIds = new Set(stageItems.map((i) => i.category_id));
+  const chipCategories = categories.filter(
+    (c) => stageCategoryIds.has(c.id) || c.id === selectedCategory
+  );
+
+  function resetFilter() {
+    setSearch('');
+    setSelectedCategory(null);
+  }
   const total = useMemo(
     () => STAGE_TABS.reduce((n, k) => n + grouped[k].length, 0),
     [grouped]
@@ -308,6 +340,95 @@ export default function LemariScreen() {
         })}
       </View>
 
+      {/* Pencarian + filter kategori (v2.2) */}
+      {total > 0 && (
+        <>
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="search-outline" size={18} color={colors.subtext} />
+            <TextInput
+              style={[styles.searchInput, { color: colors.text }]}
+              placeholder={`Cari di ${STAGE_TAB_LABEL[stage]}: nama, kategori, merk...`}
+              placeholderTextColor={colors.subtext}
+              value={search}
+              onChangeText={setSearch}
+              returnKeyType="search"
+              autoCorrect={false}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch('')} hitSlop={8}>
+                <Ionicons name="close-circle" size={18} color={colors.subtext} />
+              </Pressable>
+            )}
+          </View>
+          {chipCategories.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.chipScroll}
+              contentContainerStyle={styles.chipRow}
+              keyboardShouldPersistTaps="handled"
+            >
+              {[{ id: 0, nama_kategori: 'Semua' } as Category, ...chipCategories].map(
+                (c) => {
+                  const isAll = c.id === 0;
+                  const active = isAll
+                    ? selectedCategory === null
+                    : selectedCategory === c.id;
+                  const count = isAll
+                    ? stageItems.length
+                    : stageItems.filter((i) => i.category_id === c.id).length;
+                  return (
+                    <Pressable
+                      key={c.id}
+                      onPress={() => setSelectedCategory(isAll ? null : c.id)}
+                      style={({ pressed }) => [
+                        styles.chip,
+                        {
+                          backgroundColor: active ? colors.accent : colors.card,
+                          borderColor: active ? colors.accent : colors.border,
+                          opacity: pressed ? 0.7 : 1,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          {
+                            color: active ? colors.onAccent : colors.subtext,
+                            fontWeight: active ? '700' : '500',
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {c.nama_kategori} · {count}
+                      </Text>
+                    </Pressable>
+                  );
+                }
+              )}
+            </ScrollView>
+          )}
+          {isFiltering && (
+            <View style={styles.countRow}>
+              <Text style={[styles.resultCountText, { color: colors.subtext }]} numberOfLines={1}>
+                <Text style={{ fontWeight: '700', color: colors.text }}>{items.length}</Text>
+                {' '}dari {stageItems.length} pakaian di {STAGE_TAB_LABEL[stage]}
+              </Text>
+              <Pressable onPress={resetFilter} hitSlop={8}>
+                <Text style={[styles.resetText, { color: colors.accent }]}>
+                  Hapus filter
+                </Text>
+              </Pressable>
+            </View>
+          )}
+        </>
+      )}
+
       {selecting && items.length > 0 && (
         <Pressable
           style={({ pressed }) => [styles.selectAllRow, { opacity: pressed ? 0.6 : 1 }]}
@@ -326,7 +447,7 @@ export default function LemariScreen() {
             color={colors.accent}
           />
           <Text style={[styles.selectAllText, { color: colors.text }]} numberOfLines={1}>
-            Pilih semua di {STAGE_TAB_LABEL[stage]} ({items.length})
+            Pilih semua{isFiltering ? ' hasil filter' : ''} di {STAGE_TAB_LABEL[stage]} ({items.length})
           </Text>
         </Pressable>
       )}
@@ -336,6 +457,8 @@ export default function LemariScreen() {
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={[
             styles.content,
             { paddingBottom: selecting ? 170 : 32 },
@@ -343,9 +466,34 @@ export default function LemariScreen() {
         >
           {items.length === 0 ? (
             <View style={styles.empty}>
-              <Ionicons name={STAGE_ICONS[stage]} size={44} color={colors.border} />
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>{empty.title}</Text>
-              <Text style={[styles.emptySub, { color: colors.subtext }]}>{empty.body}</Text>
+              <Ionicons
+                name={isFiltering && stageItems.length > 0 ? 'search-outline' : STAGE_ICONS[stage]}
+                size={44}
+                color={colors.border}
+              />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                {isFiltering && stageItems.length > 0
+                  ? 'Tidak ada hasil'
+                  : empty.title}
+              </Text>
+              <Text style={[styles.emptySub, { color: colors.subtext }]}>
+                {isFiltering && stageItems.length > 0
+                  ? `Tidak ada pakaian di ${STAGE_TAB_LABEL[stage]} yang cocok dengan pencarian/filtermu.`
+                  : empty.body}
+              </Text>
+              {isFiltering && stageItems.length > 0 && (
+                <Pressable
+                  onPress={resetFilter}
+                  style={({ pressed }) => [
+                    styles.emptyBtn,
+                    { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 },
+                  ]}
+                >
+                  <Text style={[styles.emptyBtnText, { color: colors.onAccent }]}>
+                    Hapus pencarian & filter
+                  </Text>
+                </Pressable>
+              )}
               {stage === 'lemari' && total === 0 && (
                 <Pressable
                   onPress={() => router.push('/baju/new')}
@@ -510,6 +658,25 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   countText: { fontSize: 11.5, fontWeight: '800' },
+  searchBox: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    marginHorizontal: spacing.md, marginBottom: spacing.sm,
+    borderRadius: 999, paddingHorizontal: spacing.md, borderWidth: 1,
+  },
+  searchInput: { flex: 1, paddingVertical: 11, fontSize: 14 },
+  chipScroll: { flexGrow: 0, marginBottom: spacing.sm },
+  chipRow: { gap: 6, paddingHorizontal: spacing.md, paddingVertical: 2 },
+  chip: {
+    paddingHorizontal: 12, paddingVertical: 7,
+    borderRadius: 999, borderWidth: 1,
+  },
+  chipText: { fontSize: 12.5 },
+  countRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingHorizontal: spacing.md, paddingBottom: spacing.md,
+  },
+  resultCountText: { fontSize: 12.5, flexShrink: 1 },
+  resetText: { fontSize: 12.5, fontWeight: '700', flexShrink: 0 },
   selectAllRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     paddingHorizontal: spacing.md, paddingBottom: spacing.md,

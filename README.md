@@ -19,6 +19,10 @@
 
 ## ✨ Fitur Unggulan
 
+### 🔎 Pencarian & Filter Kategori di Lemari (v2.2.0)
+- **🔎 Kolom Pencarian:** Di tab Lemari (dan semua tahap cuci) kini ada kolom pencarian nama pakaian, kategori, atau merk — tidak perlu lagi scroll panjang untuk menemukan item yang mau dipindah.
+- **🏷️ Chip Kategori:** Filter kategori dari Master Data dengan jumlah item per kategori di tahap aktif; pencarian dan filter bisa digabung, ada tombol hapus filter dan keadaan kosong yang jelas bila tidak ada hasil. Mode Pilih/Pilih semua mengikuti hasil filter, berlaku dua arah (Lemari→Kotor maupun Kotor→Lemari).
+
 ### 👋 Loading Screen Pembuka (v2.1.0)
 - **🧺 Laundry Tracker by Eternal Sugarz:** Setiap aplikasi dibuka dari awal, tampil loading screen berlogo tile teal berikon kaos dengan gelembung sabun kecil, nama aplikasi, tagline, indikator memuat, dan footer copyright "© 2026 Laundry Tracker — Created by Irwan Firmanto AKA eternalsugarzy". Mengikuti tema terang/gelap, tampil ±2 detik sambil database disiapkan, lalu memudar halus ke Lemari.
 
